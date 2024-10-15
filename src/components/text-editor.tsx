@@ -1,0 +1,132 @@
+import React, { useState, useEffect } from 'react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Send, Info } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { useToast } from '@/hooks/use-toast'
+import MinimalTiptapEditor from './minimal-tiptap/minimal-tiptap'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+
+interface TextEditorProps {
+    resume_id: number | undefined
+    editorValue: string
+    setEditorValue: React.Dispatch<React.SetStateAction<string>>
+}
+
+interface SendFeedbackData {
+    id: number
+    feedback: string
+}
+
+export default function TextEditor({ resume_id, editorValue, setEditorValue }: TextEditorProps) {
+    const { toast } = useToast()
+    const [guideVisible, setGuideVisible] = useState(true)
+
+    const sendFeedback = async () => {
+        if (!resume_id) return
+
+        const data: SendFeedbackData = { id: resume_id, feedback: editorValue }
+
+        try {
+            const response = await fetch('http://localhost:3000/resume/feedback', {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include',
+                body: JSON.stringify(data),
+            })
+
+            if (response.ok) {
+                toast({ description: 'Feedback sent successfully!' })
+                setEditorValue('')
+                setGuideVisible(true)
+            } else {
+                const error = await response.json()
+                toast({ title: 'Error sending feedback', description: error.message, variant: 'destructive' })
+            }
+        } catch (error) {
+            toast({
+                title: 'Error sending feedback',
+                description: error instanceof Error ? error.message : 'Unknown error',
+                variant: 'destructive',
+            })
+        }
+    }
+
+    useEffect(() => {
+        if (!resume_id) {
+            toast({
+                title: 'Resume notification',
+                description: 'There are no resumes available!',
+                variant: 'destructive',
+            })
+        }
+    }, [resume_id, toast])
+
+    if (!resume_id) return null
+
+    return (
+        <AnimatePresence>
+            <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                transition={{ duration: 0.3 }}
+                className="flex flex-col w-full h-full"
+            >
+                <CardHeader className="border-b border-gray-200">
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" className="text-gray-500 hover:text-gray-700">
+                                    <Info className="h-5 w-5" />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>Provide your feedback for the resume here.</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                </CardHeader>
+                <CardContent className="p-4">
+                    {guideVisible && (
+                        <motion.div
+                            initial={{ opacity: 0, y: -10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -10 }}
+                            className="mb-4 bg-gray-50 p-3 rounded-md text-sm text-gray-600 flex items-center justify-between"
+                        >
+                            <p>
+                                <strong>Tip:</strong> <strong>RIGHT CLICK</strong> to open format options.
+                            </p>
+                            <Button variant="ghost" size="sm" onClick={() => setGuideVisible(false)} className="text-gray-500 hover:text-gray-700">
+                                Dismiss
+                            </Button>
+                        </motion.div>
+                    )}
+                    <div className="border border-gray-200 rounded-md">
+                        <MinimalTiptapEditor
+                            value={editorValue}
+                            onChange={setEditorValue}
+                            className="w-full min-h-[200px]"
+                            editorContentClassName="p-4"
+                            output="html"
+                            placeholder="Type your feedback here..."
+                            autofocus={true}
+                            editable={true}
+                            editorClassName="focus:outline-none prose max-w-none"
+                        />
+                    </div>
+                </CardContent>
+                <Button
+                    onClick={sendFeedback}
+                    className="w-full sm:w-auto bg-primary text-primary-foreground hover:bg-primary/90"
+                >
+                    <Send className="w-4 h-4 mr-2" /> Send Feedback
+                </Button>
+            </motion.div>
+        </AnimatePresence>
+    )
+}
