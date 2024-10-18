@@ -7,6 +7,7 @@ import { Menu, Send } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ResumeViewer } from '@/components/resume-viewer';
 import { toast } from '@/hooks/use-toast';
+import config from '@/config';
 
 interface UnapprovedResumeData {
     id: number;
@@ -25,7 +26,7 @@ export const ResumeApprovalPage: React.FC = () => {
         queryKey: ['unapproved-resume'],
         queryFn: async () => {
             const response = await fetch(
-                `http://localhost:3000/resume/admin/get-unapproved`,
+                `${config.api_url}/resume/admin/get-unapproved`,
                 {
                     credentials: 'include',
                 },
@@ -58,7 +59,7 @@ export const ResumeApprovalPage: React.FC = () => {
 
         try {
             const response = await fetch(
-                'http://localhost:3000/resume/admin/approve',
+                `${config.api_url}/resume/admin/approve`,
                 {
                     method: 'POST',
                     headers: {

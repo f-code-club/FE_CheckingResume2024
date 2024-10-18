@@ -7,6 +7,7 @@ import { Menu } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ResumeViewer } from '@/components/resume-viewer'
 import TextEditor from '@/components/text-editor'
+import config from '@/config'
 
 interface ResumeData {
     data: string
@@ -21,7 +22,7 @@ export const FeedbackPage: React.FC = () => {
     const { isLoading, isError, data, error } = useQuery<ResumeData, Error>({
         queryKey: ['resume_url'],
         queryFn: async () => {
-            const response = await fetch(`http://localhost:3000/resume`, {
+            const response = await fetch(`${config.api_url}/resume`, {
                 credentials: 'include',
             })
             if (!response.ok) {

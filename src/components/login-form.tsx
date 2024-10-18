@@ -11,7 +11,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Toaster } from './ui/toaster';
+import config from '@/config';
 
 type LoginFormValues = {
     username: string;
@@ -32,7 +32,7 @@ export const LoginForm = () => {
         setIsLoading(true);
 
         try {
-            const response = await fetch(`http://localhost:3000/judge/login`, {
+            const response = await fetch(`${config.api_url}/judge/login`, {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
