@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { CardContent, CardHeader } from '@/components/ui/card'
 import { Send, Info } from 'lucide-react'
@@ -7,27 +8,33 @@ import { useToast } from '@/hooks/use-toast'
 import MinimalTiptapEditor from './minimal-tiptap/minimal-tiptap'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import config from '@/config'
+import { useLocalStorage } from '@/hooks/use-local-storage'
+import { Input } from './ui/input'
 
 interface FeedbackEditorProps {
     resume_id: number | undefined
 }
 
-interface SendFeedbackData {
-    id: number
+interface Feedback {
+    id: number,
+    score: number,
     feedback: string
 }
 
-export default function FeedbackEditor({ resume_id }: FeedbackEditorProps) {
+export const FeedbackEditor: React.FC<FeedbackEditorProps> = ({ resume_id })  => {
     const { toast } = useToast()
+    const [score, setScore] = useState(0);
     const [feedback, setFeedback] = useState('');
-    const [guideVisible, setGuideVisible] = useState(true)
+    const [guideVisible, setGuideVisible] = useLocalStorage('guideVisible', true);
 
     const sendFeedback = async () => {
-        if (!resume_id) return
-
-        const data: SendFeedbackData = { id: resume_id, feedback }
-
         try {
+            if (resume_id === undefined) {
+                throw new Error('No resume loaded');
+            }
+
+            // TODO: add component for score
+            const data: Feedback = { id: resume_id, score, feedback }
             const response = await fetch(`${config.api_url}/resume/feedback`, {
                 method: 'POST',
                 headers: {
@@ -38,14 +45,13 @@ export default function FeedbackEditor({ resume_id }: FeedbackEditorProps) {
                 body: JSON.stringify(data),
             })
 
-            if (response.ok) {
-                toast({ description: 'Feedback sent successfully!' })
-                setFeedback('')
-                setGuideVisible(true)
-            } else {
-                const error = await response.json()
-                toast({ title: 'Error sending feedback', description: error.message, variant: 'destructive' })
-            }
+            if (!response.ok) {
+                throw new Error('Failed to process feedback');
+            } 
+
+            toast({ description: 'Feedback sent successfully!' })
+            setFeedback('')
+            setGuideVisible(true)
         } catch (error) {
             toast({
                 title: 'Error sending feedback',
@@ -64,8 +70,6 @@ export default function FeedbackEditor({ resume_id }: FeedbackEditorProps) {
             })
         }
     }, [resume_id, toast])
-
-    if (!resume_id) return null
 
     return (
         <AnimatePresence>
@@ -118,6 +122,24 @@ export default function FeedbackEditor({ resume_id }: FeedbackEditorProps) {
                             editable={true}
                             editorClassName="focus:outline-none prose max-w-none"
                         />
+                    </div>
+                    {/* TODO: redesign */}
+                    <div className="relative w-full my-5">
+                        <Input
+                            type="number"
+                            id="score"
+                            placeholder="Enter score"
+                            value={score}
+                            onChange={e => setScore(e.target.value)}
+                            className="pr-16"
+                            min={0}
+                            max={100}
+                        />
+                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                            <span className="font-bold">
+                                Score
+                            </span>
+                        </div>
                     </div>
                 </CardContent>
                 <Button
