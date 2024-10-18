@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { CardContent, CardHeader } from '@/components/ui/card'
 import { Send, Info } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useToast } from '@/hooks/use-toast'
@@ -8,7 +8,7 @@ import MinimalTiptapEditor from './minimal-tiptap/minimal-tiptap'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import config from '@/config'
 
-interface TextEditorProps {
+interface FeedbackEditorProps {
     resume_id: number | undefined
     editorValue: string
     setEditorValue: React.Dispatch<React.SetStateAction<string>>
@@ -19,7 +19,7 @@ interface SendFeedbackData {
     feedback: string
 }
 
-export default function TextEditor({ resume_id, editorValue, setEditorValue }: TextEditorProps) {
+export default function FeedbackEditor({ resume_id, editorValue, setEditorValue }: FeedbackEditorProps) {
     const { toast } = useToast()
     const [guideVisible, setGuideVisible] = useState(true)
 

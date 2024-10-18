@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Menu } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ResumeViewer } from '@/components/resume-viewer'
-import TextEditor from '@/components/text-editor'
+import FeedbackEditor from '@/components/feedback-editor'
 import config from '@/config'
 
 interface ResumeData {
@@ -114,7 +114,7 @@ export const FeedbackPage: React.FC = () => {
                                     {data === null ? (
                                         <div />
                                     ) : (
-                                        <TextEditor resume_id={data?.id} editorValue={editorContent} setEditorValue={setEditorContent} />
+                                        <FeedbackEditor resume_id={data?.id} editorValue={editorContent} setEditorValue={setEditorContent} />
                                     )}
                                 </div>
                             </CardContent>
