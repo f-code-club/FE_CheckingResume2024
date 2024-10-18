@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useToast } from '@/hooks/use-toast'
 import MinimalTiptapEditor from './minimal-tiptap/minimal-tiptap'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import config from '@/config'
 
 interface TextEditorProps {
     resume_id: number | undefined
@@ -28,7 +29,7 @@ export default function TextEditor({ resume_id, editorValue, setEditorValue }: T
         const data: SendFeedbackData = { id: resume_id, feedback: editorValue }
 
         try {
-            const response = await fetch('http://localhost:3000/resume/feedback', {
+            const response = await fetch(`${config.api_url}/resume/feedback`, {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
