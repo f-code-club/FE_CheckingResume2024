@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Menu } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ResumeViewer } from '@/components/resume-viewer'
-import TextEditor from '@/components/text-editor'
+import FeedbackEditor from '@/components/feedback-editor'
 import config from '@/config'
 
 interface ResumeData {
@@ -16,7 +16,6 @@ interface ResumeData {
 
 export const FeedbackPage: React.FC = () => {
     const [sidebarOpen, setSidebarOpen] = useState(true)
-    const [editorContent, setEditorContent] = useState<string>('')
     const [sidebarWidth, setSidebarWidth] = useState(384)
 
     const { isLoading, isError, data, error } = useQuery<ResumeData, Error>({
@@ -111,11 +110,7 @@ export const FeedbackPage: React.FC = () => {
                         <Card className="h-full flex-grow flex flex-col overflow-hidden">
                             <CardContent className="flex-grow p-4 overflow-hidden">
                                 <div className="h-full overflow-y-auto">
-                                    {data === null ? (
-                                        <div />
-                                    ) : (
-                                        <TextEditor resume_id={data?.id} editorValue={editorContent} setEditorValue={setEditorContent} />
-                                    )}
+                                    <FeedbackEditor resume_id={data?.id}/>
                                 </div>
                             </CardContent>
                         </Card>
