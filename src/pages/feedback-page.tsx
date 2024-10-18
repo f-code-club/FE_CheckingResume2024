@@ -16,7 +16,6 @@ interface ResumeData {
 
 export const FeedbackPage: React.FC = () => {
     const [sidebarOpen, setSidebarOpen] = useState(true)
-    const [editorContent, setEditorContent] = useState<string>('')
     const [sidebarWidth, setSidebarWidth] = useState(384)
 
     const { isLoading, isError, data, error } = useQuery<ResumeData, Error>({
@@ -111,11 +110,7 @@ export const FeedbackPage: React.FC = () => {
                         <Card className="h-full flex-grow flex flex-col overflow-hidden">
                             <CardContent className="flex-grow p-4 overflow-hidden">
                                 <div className="h-full overflow-y-auto">
-                                    {data === null ? (
-                                        <div />
-                                    ) : (
-                                        <FeedbackEditor resume_id={data?.id} editorValue={editorContent} setEditorValue={setEditorContent} />
-                                    )}
+                                    <FeedbackEditor resume_id={data?.id}/>
                                 </div>
                             </CardContent>
                         </Card>

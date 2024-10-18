@@ -10,8 +10,6 @@ import config from '@/config'
 
 interface FeedbackEditorProps {
     resume_id: number | undefined
-    editorValue: string
-    setEditorValue: React.Dispatch<React.SetStateAction<string>>
 }
 
 interface SendFeedbackData {
@@ -19,14 +17,15 @@ interface SendFeedbackData {
     feedback: string
 }
 
-export default function FeedbackEditor({ resume_id, editorValue, setEditorValue }: FeedbackEditorProps) {
+export default function FeedbackEditor({ resume_id }: FeedbackEditorProps) {
     const { toast } = useToast()
+    const [feedback, setFeedback] = useState('');
     const [guideVisible, setGuideVisible] = useState(true)
 
     const sendFeedback = async () => {
         if (!resume_id) return
 
-        const data: SendFeedbackData = { id: resume_id, feedback: editorValue }
+        const data: SendFeedbackData = { id: resume_id, feedback }
 
         try {
             const response = await fetch(`${config.api_url}/resume/feedback`, {
@@ -41,7 +40,7 @@ export default function FeedbackEditor({ resume_id, editorValue, setEditorValue 
 
             if (response.ok) {
                 toast({ description: 'Feedback sent successfully!' })
-                setEditorValue('')
+                setFeedback('')
                 setGuideVisible(true)
             } else {
                 const error = await response.json()
@@ -109,8 +108,8 @@ export default function FeedbackEditor({ resume_id, editorValue, setEditorValue 
                     )}
                     <div className="border border-gray-200 rounded-md">
                         <MinimalTiptapEditor
-                            value={editorValue}
-                            onChange={setEditorValue}
+                            value={feedback}
+                            onChange={setFeedback}
                             className="w-full min-h-[200px]"
                             editorContentClassName="p-4"
                             output="html"
