@@ -1,8 +1,8 @@
+
 import React, { useEffect, useState } from 'react';
-import { EmailWithResumeViewer } from './resume-viewer';
-import { base64_to_pdf_url } from '@/lib/utils';
+import { EmailWithResumeViewer } from './resume-viewer'; // Adjust the import path as needed
+import { base64_to_pdf_url } from '@/lib/utils'; // Adjust the import path as needed
 import { ChevronDown, ChevronUp, User } from 'lucide-react';
-import { ResumeData } from '@/pages/feedback-page';
 
 interface Email {
     id: number;
@@ -93,15 +93,15 @@ const EmailList: React.FC<EmailListProps> = ({
     initialEmails = [],
     onSelectEmail,
     selectedEmailId,
-    onAssignJudge
+    onAssignJudge,
 }) => {
     const [emails, setEmails] = useState<Email[]>(initialEmails);
     const [judges, setJudges] = useState<Judge[]>([]);
     const [viewerOpenMap, setViewerOpenMap] = useState<{ [key: number]: boolean }>({});
-    const [selectedResume, setSelectedResume] = useState<string | null>(null);
+    const [selectedResumeData, setSelectedResumeData] = useState<string | null>(null);
     const [isPending, setIsPending] = useState<boolean>(false);
     const [isError, setIsError] = useState<boolean>(false);
-    const [error, setError] = useState<Error | null>(null);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     useEffect(() => {
         const fetchJudges = async () => {
@@ -117,33 +117,29 @@ const EmailList: React.FC<EmailListProps> = ({
     }, []);
 
     useEffect(() => {
-        const fetchResumeData = async (emailId: number) => {
-            if (!emailId) return; // Prevent fetching if no emailId is provided
-            setIsPending(true); // Set loading state
-            setIsError(false); // Reset error state
-            setError(null); // Reset error message
+        setEmails(initialEmails);
+    }, [initialEmails]);
 
-            try {
-                const response = await fetch(`http://localhost:3000/resume/${emailId}/pdf`);
-                if (!response.ok) {
-                    throw new Error('Failed to fetch resume data');
-                }
-                const base64Data = await response.text(); // Expecting base64 string as text
-                setSelectedResume(base64_to_pdf_url(base64Data)); // Store the fetched resume data
-            } catch (error) {
-                console.error('Error fetching resume data:', error);
-                setIsError(true); // Set error state
-                setError(error); // Set the error
-                setSelectedResume(null); // Reset on error
-            } finally {
-                setIsPending(false); // Reset loading state
+    const fetchResumeData = async (emailId: number) => {
+        setIsPending(true);
+        setIsError(false);
+        setErrorMessage(null);
+
+        try {
+            const response = await fetch(`http://localhost:3000/resume/${emailId}/pdf`);
+            if (!response.ok) {
+                throw new Error('Failed to fetch resume data');
             }
-        };
-
-        if (selectedEmailId) {
-            fetchResumeData(selectedEmailId);
+            const base64Data = await response.text();
+            setSelectedResumeData(base64_to_pdf_url(base64Data));
+        } catch (error) {
+            setIsError(true);
+            setErrorMessage(error.message);
+            console.error('Error fetching resume data:', error);
+        } finally {
+            setIsPending(false);
         }
-    }, [selectedEmailId]); // Fetch resume when selectedEmailId changes
+    };
 
     const handleAssignJudge = async (emailId: number, judgeId: number) => {
         await onAssignJudge(emailId, judgeId);
@@ -155,6 +151,10 @@ const EmailList: React.FC<EmailListProps> = ({
             ...prev,
             [emailId]: !prev[emailId],
         }));
+
+        if (!viewerOpenMap[emailId]) {
+            fetchResumeData(emailId);
+        }
     };
 
     return (
@@ -177,10 +177,10 @@ const EmailList: React.FC<EmailListProps> = ({
                             <div className="p-6 bg-gray-100 border-t border-gray-300 shadow-sm">
                                 <EmailWithResumeViewer
                                     emailContent={email.content}
-                                    resumeData={selectedResume}
-                                    isPending={isPending} // Pass the loading state
-                                    isError={isError} // Pass the error state
-                                    error={error} // Pass the error object
+                                    resumeData={selectedResumeData}
+                                    isPending={isPending} // Pass isPending to EmailWithResumeViewer
+                                    isError={isError} // Pass isError to EmailWithResumeViewer
+                                    error={errorMessage} // Pass error message to EmailWithResumeViewer
                                     onClose={() => handleToggleViewer(email.id)}
                                 />
                             </div>

@@ -1,9 +1,7 @@
-import React, { useMemo, useState, useCallback } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import config from '@/config';
 import EmailList from '@/components/email-list';
-import { ResumeData } from './feedback-page';
-import { base64_to_pdf_url } from '@/lib/utils';
 import AssignDuty, { Judge, Candidate } from '@/components/assign-duty';
 
 interface EmailData {
@@ -14,11 +12,10 @@ interface EmailData {
     state: string;
     candidateEmail: string;
     judgeName: string | null;
-    candidate_id: number;
 }
 
 interface AssignData {
-    resumeId: number;
+    resumeId: number; // Use the candidate ID
     judgeId: number;
 }
 
@@ -37,10 +34,10 @@ const useFetchJudges = () => {
 };
 
 export const AssignPage: React.FC = () => {
+    const [emails, setEmails] = useState<EmailData[]>([]);
     const [selectedEmail, setSelectedEmail] = useState<EmailData | null>(null);
     const [selectedJudge, setSelectedJudge] = useState<Judge | null>(null);
     const [assignedCandidates, setAssignedCandidates] = useState<Candidate[]>([]);
-    const queryClient = useQueryClient();
 
     const { isLoading, isError, data: emailData, error } = useQuery<EmailData[], Error>({
         queryKey: ['emails'],
@@ -59,22 +56,24 @@ export const AssignPage: React.FC = () => {
 
     const { isLoading: judgeLoading, isError: judgeError, data: judges } = useFetchJudges();
 
-    const filteredEmails = useMemo(() => {
-        return emailData?.filter((email) => email.judgeName === null) || [];
+    // Set the emails from emailData when it changes
+    useEffect(() => {
+        if (emailData) {
+            setEmails(emailData);
+        }
     }, [emailData]);
 
-    const handleJudgeChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-        const selectedJudgeId = parseInt(event.target.value, 10);
-        const judge = judges?.find((j) => j.id === selectedJudgeId) || null;
-        setSelectedJudge(judge);
-    };
+    // This will be used to filter the emails that have no assigned judge
+    const filteredEmails = useMemo(() => {
+        return emails.filter((email) => email.judgeName === null);
+    }, [emails]);
 
     const handleAssignJudge = useCallback(async (emailId: number, judgeId: number) => {
-        const email = emailData?.find((email) => email.id === emailId);
+        const email = filteredEmails.find((email) => email.id === emailId);
 
         if (email) {
             const assignData: AssignData = {
-                resumeId: emailId, // Change this line to use emailId instead of candidate_id
+                resumeId: email.id, // Use candidate_id for resumeId
                 judgeId: judgeId,
             };
 
@@ -89,27 +88,27 @@ export const AssignPage: React.FC = () => {
                     const errorData = await response.json();
                     console.error('Error assigning judge:', errorData);
                 } else {
-                    const judge = judges?.find(j => j.id === judgeId);
-                    if (judge) {
-                        const newCandidate: Candidate = {
-                            id: emailId, // Change this line to use emailId
-                            subject: email.subject,
-                            state: 'pending',
-                            email: email.candidateEmail
-                        };
-                        setAssignedCandidates(prev => [...prev, newCandidate]);
-                    }
-
-                    queryClient.setQueryData<EmailData[]>(['emails'], (oldData) =>
-                        oldData ? oldData.filter(e => e.id !== emailId) : []
+                    // Filter out emails that have the same candidate_id
+                    setEmails((prevEmails) =>
+                        prevEmails.filter((email) => email.id !== email.id)
                     );
+
+                    // Optionally update assignedCandidates if needed
+                    const newCandidate: Candidate = {
+                        id: emailId,
+                        subject: email.subject,
+                        state: 'pending',
+                        email: email.candidateEmail,
+                    };
+                    setAssignedCandidates(prev => [...prev, newCandidate]);
                 }
             } catch (error) {
                 console.error('Error in API call:', error);
             }
         }
-    }, [emailData, judges, queryClient]);
+    }, [filteredEmails]);
 
+    // Handling Loading & Error States
     if (isLoading || judgeLoading) return <div>Loading data...</div>;
     if (isError || judgeError) return <div>Error: {error?.message || judgeError?.message}</div>;
 
@@ -126,10 +125,10 @@ export const AssignPage: React.FC = () => {
                     <div className="flex justify-between items-center w-full h-5/6">
                         <div className="w-1/2 h-full overflow-y-auto">
                             <EmailList
-                                initialEmails={filteredEmails}
+                                initialEmails={filteredEmails} // Pass the filtered emails
                                 onSelectEmail={setSelectedEmail}
                                 selectedEmailId={selectedEmail?.id || null}
-                                onAssignJudge={handleAssignJudge}
+                                onAssignJudge={handleAssignJudge} // Pass down the assign function
                             />
                         </div>
 
@@ -142,7 +141,7 @@ export const AssignPage: React.FC = () => {
                                     id="judgeSelect"
                                     className="border p-2 rounded w-full"
                                     value={selectedJudge?.id || ''}
-                                    onChange={handleJudgeChange}
+                                    onChange={(e) => setSelectedJudge(judges?.find(j => j.id === parseInt(e.target.value)))}
                                 >
                                     <option value="" disabled>
                                         Choose here
@@ -158,7 +157,7 @@ export const AssignPage: React.FC = () => {
                             {selectedJudge && (
                                 <AssignDuty
                                     judge={selectedJudge}
-                                    assignedCandidates={assignedCandidates.filter(c => c.id === selectedJudge.id)}
+                                    assignedCandidates={assignedCandidates} // Pass down assigned candidates
                                 />
                             )}
                         </div>
@@ -168,3 +167,4 @@ export const AssignPage: React.FC = () => {
         </div>
     );
 };
+
