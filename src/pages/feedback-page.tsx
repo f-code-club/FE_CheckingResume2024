@@ -30,7 +30,7 @@ export const FeedbackPage: React.FC = () => {
             }
             const data = await response.json()
             const resumeData: ResumeData = {
-                data: data.data,
+                data: base64_to_pdf_url(data.data),
                 id: data.id,
             }
             return resumeData

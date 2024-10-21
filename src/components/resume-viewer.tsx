@@ -8,7 +8,6 @@ import '@react-pdf-viewer/default-layout/lib/styles/index.css';
 import { FileWarning } from 'lucide-react';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { base64_to_pdf_url } from '@/lib/utils';
 
 // ResumeViewer component for displaying the PDF
 interface ResumeViewerProps {
@@ -72,7 +71,7 @@ export const ResumeViewer: React.FC<ResumeViewerProps> = ({
                 <Worker workerUrl="https://unpkg.com/pdfjs-dist@3.4.120/build/pdf.worker.min.js">
                     <div className="w-full h-full">
                         <Viewer
-                            fileUrl={base64_to_pdf_url(data)}
+                            fileUrl={data}
                             plugins={[defaultLayoutPluginInstance]}
                         />
                     </div>
