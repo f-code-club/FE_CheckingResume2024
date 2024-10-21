@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { EmailWithResumeViewer } from './resume-viewer'; // Import the EmailWithResumeViewer component
 
@@ -65,12 +66,10 @@ const EmailList: React.FC<EmailListProps> = ({
             const base64Data = await response.text(); // Expecting the response to be plain text (base64 string)
 
             setBase64Map((prev) => ({ ...prev, [emailId]: base64Data })); // Store base64 data in state
-            console.log(emails)
         } catch (error) {
             console.error('Error fetching resume base64 data:', error);
         } finally {
             setLoadingResumeMap((prev) => ({ ...prev, [emailId]: false }));
-            setViewerOpenMap((prev) => ({ ...prev, [emailId]: true })); // Automatically open the viewer once data is fetched
         }
     };
 
@@ -103,9 +102,17 @@ const EmailList: React.FC<EmailListProps> = ({
         }
     };
 
-    // Handle closing the ResumeViewer
-    const handleCloseViewer = (emailId: number) => {
-        setViewerOpenMap((prev) => ({ ...prev, [emailId]: false }));
+    // Handle opening and closing the ResumeViewer
+    const handleToggleViewer = (emailId: number) => {
+        setViewerOpenMap((prev) => ({
+            ...prev,
+            [emailId]: !prev[emailId], // Toggle the open state of the viewer
+        }));
+
+        // Fetch the base64 data if it's not already fetched
+        if (!base64Map[emailId]) {
+            fetchBase64Data(emailId);
+        }
     };
 
     return (
@@ -125,11 +132,7 @@ const EmailList: React.FC<EmailListProps> = ({
                                     className={`border-b hover:bg-gray-50 cursor-pointer ${selectedEmailId === email.id ? 'bg-blue-100' : ''}`}
                                     onClick={() => {
                                         onSelectEmail(email);
-                                        if (!base64Map[email.id]) {
-                                            fetchBase64Data(email.id); // Fetch the resume data only if it's not already fetched
-                                        } else {
-                                            setViewerOpenMap((prev) => ({ ...prev, [email.id]: true })); // Open viewer if data is already fetched
-                                        }
+                                        handleToggleViewer(email.id); // Toggle the resume viewer when email is clicked
                                     }}
                                 >
                                     <td className="w-3/4 py-2 px-4">{email.subject}</td>
@@ -157,7 +160,7 @@ const EmailList: React.FC<EmailListProps> = ({
                                 </tr>
 
                                 {/* Conditionally render EmailWithResumeViewer below the selected email */}
-                                {selectedEmailId === email.id && base64Map[email.id] && viewerOpenMap[email.id] && (
+                                {selectedEmailId === email.id && viewerOpenMap[email.id] && (
                                     <tr>
                                         <td colSpan={2}>
                                             <EmailWithResumeViewer
@@ -165,7 +168,7 @@ const EmailList: React.FC<EmailListProps> = ({
                                                 resumeData={base64Map[email.id]}
                                                 isPending={loadingResumeMap[email.id]}
                                                 isError={false}
-                                                onClose={() => handleCloseViewer(email.id)}
+                                                onClose={() => handleToggleViewer(email.id)}
                                             />
                                         </td>
                                     </tr>
