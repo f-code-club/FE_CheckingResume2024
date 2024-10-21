@@ -5,6 +5,7 @@ import { EmailWithResumeViewer } from './resume-viewer'; // Import the EmailWith
 // Interface for Email data
 interface Email {
     id: number;
+    candidate_id: number; // Assuming each email has a candidate_id
     subject: string;
     content: string;
     pdfPath: string;
@@ -95,7 +96,14 @@ const EmailList: React.FC<EmailListProps> = ({
             if (!response.ok) {
                 console.error('Error assigning judge:', response.statusText);
             } else {
-                setEmails((prevEmails) => prevEmails.filter((email) => email.id !== emailId));
+                // Get the candidate ID of the assigned email
+                const assignedEmail = emails.find((email) => email.id === emailId);
+                if (assignedEmail) {
+                    // Filter out all emails that have the same candidate_id
+                    setEmails((prevEmails) =>
+                        prevEmails.filter((email) => email.candidate_id !== assignedEmail.candidate_id)
+                    );
+                }
             }
         } catch (error) {
             console.error('Error in API call:', error);
