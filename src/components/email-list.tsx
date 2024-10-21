@@ -1,6 +1,6 @@
-
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { EmailWithResumeViewer } from './resume-viewer'; // Import the EmailWithResumeViewer component
+import { base64_to_pdf_url } from '@/lib/utils';
 
 // Interface for Email data
 interface Email {
@@ -40,8 +40,7 @@ const EmailList: React.FC<EmailListProps> = ({
 }) => {
     const [emails, setEmails] = useState<Email[]>(initialEmails); // Store the email list
     const [judges, setJudges] = useState<Judge[]>([]); // List of available judges
-    const [selectedJudge, setSelectedJudge] = useState<{ [key: number]: number }>({}); // Tracks selected judge for each email
-    const [base64Map, setBase64Map] = useState<{ [key: number]: string }>({}); // Tracks base64 data for each email
+    const [pdfURL, setPdfURL] = useState<{ [key: number]: string }>({}); // Tracks base64 data for each email
     const [loadingResumeMap, setLoadingResumeMap] = useState<{ [key: number]: boolean }>({}); // Tracks loading state for each email
     const [viewerOpenMap, setViewerOpenMap] = useState<{ [key: number]: boolean }>({}); // Tracks the visibility of ResumeViewer for each email
 
@@ -66,7 +65,9 @@ const EmailList: React.FC<EmailListProps> = ({
             const response = await fetch(`http://localhost:3000/resume/${emailId}/pdf`);
             const base64Data = await response.text(); // Expecting the response to be plain text (base64 string)
 
-            setBase64Map((prev) => ({ ...prev, [emailId]: base64Data })); // Store base64 data in state
+            console.log(base64Data)
+
+            setPdfURL((prev) => ({ ...prev, [emailId]: base64_to_pdf_url(base64Data) })); // Store base64 data in state
         } catch (error) {
             console.error('Error fetching resume base64 data:', error);
         } finally {
@@ -76,11 +77,6 @@ const EmailList: React.FC<EmailListProps> = ({
 
     // Handle judge assignment
     const handleAssignJudge = async (emailId: number, judgeId: number) => {
-        setSelectedJudge((prevState) => ({
-            ...prevState,
-            [emailId]: judgeId,
-        }));
-
         const assignData: AssignData = {
             resumeId: emailId,
             judgeId: judgeId,
@@ -118,7 +114,7 @@ const EmailList: React.FC<EmailListProps> = ({
         }));
 
         // Fetch the base64 data if it's not already fetched
-        if (!base64Map[emailId]) {
+        if (!pdfURL[emailId]) {
             fetchBase64Data(emailId);
         }
     };
@@ -150,7 +146,7 @@ const EmailList: React.FC<EmailListProps> = ({
                                         ) : (
                                             <select
                                                 className="border p-1 rounded"
-                                                value={selectedJudge[email.id] || ''}
+                                                value={""}
                                                 onChange={(e) => {
                                                     const judgeId = parseInt(e.target.value, 10);
                                                     handleAssignJudge(email.id, judgeId); // Handle judge assignment
@@ -173,7 +169,7 @@ const EmailList: React.FC<EmailListProps> = ({
                                         <td colSpan={2}>
                                             <EmailWithResumeViewer
                                                 emailContent={email.content}
-                                                resumeData={base64Map[email.id]}
+                                                resumeData={pdfURL[email.id]}
                                                 isPending={loadingResumeMap[email.id]}
                                                 isError={false}
                                                 onClose={() => handleToggleViewer(email.id)}
