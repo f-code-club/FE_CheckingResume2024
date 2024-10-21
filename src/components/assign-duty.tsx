@@ -44,7 +44,7 @@ const AssignDuty: React.FC<AssignDutyProps> = ({ judge, assignedCandidates }) =>
             try {
                 const response = await fetch(`http://localhost:3000/judge/${judge.id}`);
                 const data = await response.json();
-                setCandidates(data);
+                setCandidates(data); // Fetch initial candidates for the specified judge
             } catch (error) {
                 console.error('Error fetching candidates:', error);
             } finally {
@@ -55,23 +55,13 @@ const AssignDuty: React.FC<AssignDutyProps> = ({ judge, assignedCandidates }) =>
         fetchCandidates();
     }, [judge.id]);
 
-    console.log(assignedCandidates)
-
-    // Effect to handle changes in assignedCandidates
+    // Effect to update the candidates based on assignedCandidates
     useEffect(() => {
-        // Update the candidates whenever assignedCandidates changes
+        // Filter out candidates that are now assigned
         setCandidates((prevCandidates) => {
-            const updatedCandidates = [...prevCandidates];
-            assignedCandidates.forEach(newCandidate => {
-                const index = updatedCandidates.findIndex(c => c.id === newCandidate.id);
-                if (index === -1) {
-                    updatedCandidates.push(newCandidate); // Add new candidate
-                } else {
-                    updatedCandidates[index] = newCandidate; // Update existing candidate
-                }
-            });
-
-            return updatedCandidates;
+            return prevCandidates.filter(candidate =>
+                !assignedCandidates.some(assigned => assigned.id === candidate.id)
+            );
         });
     }, [assignedCandidates]);
 

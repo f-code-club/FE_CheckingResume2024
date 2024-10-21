@@ -15,7 +15,7 @@ interface EmailData {
 }
 
 interface AssignData {
-    resumeId: number; // Use the candidate ID
+    resumeId: number;
     judgeId: number;
 }
 
@@ -56,24 +56,22 @@ export const AssignPage: React.FC = () => {
 
     const { isLoading: judgeLoading, isError: judgeError, data: judges } = useFetchJudges();
 
-    // Set the emails from emailData when it changes
     useEffect(() => {
         if (emailData) {
             setEmails(emailData);
         }
     }, [emailData]);
 
-    // This will be used to filter the emails that have no assigned judge
     const filteredEmails = useMemo(() => {
-        return emails.filter((email) => email.judgeName === null);
+        return emails.filter((email) => email.judgeName === null); // Only show emails without assigned judges
     }, [emails]);
 
     const handleAssignJudge = useCallback(async (emailId: number, judgeId: number) => {
-        const email = filteredEmails.find((email) => email.id === emailId);
+        const email = emails.find((email) => email.id === emailId);
 
         if (email) {
             const assignData: AssignData = {
-                resumeId: email.id, // Use candidate_id for resumeId
+                resumeId: email.id, // Assuming this is the correct property for resumeId
                 judgeId: judgeId,
             };
 
@@ -88,25 +86,24 @@ export const AssignPage: React.FC = () => {
                     const errorData = await response.json();
                     console.error('Error assigning judge:', errorData);
                 } else {
-                    // Filter out emails that have the same candidate_id
+                    // Update the emails state to remove assigned candidates
                     setEmails((prevEmails) =>
-                        prevEmails.filter((email) => email.id !== email.id)
+                        prevEmails.filter((email) => email.candidate_id !== email.candidate_id)
                     );
 
-                    // Optionally update assignedCandidates if needed
                     const newCandidate: Candidate = {
                         id: emailId,
                         subject: email.subject,
                         state: 'pending',
                         email: email.candidateEmail,
                     };
-                    setAssignedCandidates(prev => [...prev, newCandidate]);
+                    setAssignedCandidates((prev) => [...prev, newCandidate]);
                 }
             } catch (error) {
                 console.error('Error in API call:', error);
             }
         }
-    }, [filteredEmails]);
+    }, [emails]);
 
     // Handling Loading & Error States
     if (isLoading || judgeLoading) return <div>Loading data...</div>;
@@ -117,18 +114,16 @@ export const AssignPage: React.FC = () => {
             <div className="flex-grow overflow-hidden">
                 <div className="h-full flex flex-col">
                     <header className="h-1/6 bg-white shadow-sm p-4 flex justify-between items-center">
-                        <h1 className="text-2xl font-bold text-gray-800">
-                            Resumé Review System
-                        </h1>
+                        <h1 className="text-2xl font-bold text-gray-800">Resumé Review System</h1>
                     </header>
 
                     <div className="flex justify-between items-center w-full h-5/6">
                         <div className="w-1/2 h-full overflow-y-auto">
                             <EmailList
-                                initialEmails={filteredEmails} // Pass the filtered emails
+                                initialEmails={filteredEmails}
                                 onSelectEmail={setSelectedEmail}
                                 selectedEmailId={selectedEmail?.id || null}
-                                onAssignJudge={handleAssignJudge} // Pass down the assign function
+                                onAssignJudge={handleAssignJudge}
                             />
                         </div>
 
@@ -141,11 +136,13 @@ export const AssignPage: React.FC = () => {
                                     id="judgeSelect"
                                     className="border p-2 rounded w-full"
                                     value={selectedJudge?.id || ''}
-                                    onChange={(e) => setSelectedJudge(judges?.find(j => j.id === parseInt(e.target.value)))}
+                                    onChange={(e) => {
+                                        const judgeId = parseInt(e.target.value);
+                                        const judge = judges?.find(j => j.id === judgeId) || null;
+                                        setSelectedJudge(judge);
+                                    }}
                                 >
-                                    <option value="" disabled>
-                                        Choose here
-                                    </option>
+                                    <option value="" disabled>Choose here</option>
                                     {judges?.map((judge) => (
                                         <option key={judge.id} value={judge.id}>
                                             {judge.name}
@@ -157,7 +154,7 @@ export const AssignPage: React.FC = () => {
                             {selectedJudge && (
                                 <AssignDuty
                                     judge={selectedJudge}
-                                    assignedCandidates={assignedCandidates} // Pass down assigned candidates
+                                    assignedCandidates={assignedCandidates}
                                 />
                             )}
                         </div>
