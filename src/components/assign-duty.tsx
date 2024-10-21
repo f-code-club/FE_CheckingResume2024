@@ -1,48 +1,46 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 
-// Interface for Candidate data
-interface Candidate {
+export interface Candidate {
     id: number;
     subject: string;
     state: string;
     email: string;
 }
 
-// Interface for Judge data
 export interface Judge {
     id: number;
     name: string;
 }
 
-// Interface for the JudgeCandidateList component props
 interface AssignDutyProps {
-    judge: Judge; // The judge for whom candidates are being listed
+    judge: Judge; // Judge to whom the candidates are assigned
+    assignedCandidates: Candidate[]; // Track assigned candidates
 }
 
-// Helper function to return the class based on the candidate status
 const getStatusClass = (state: string) => {
     switch (state.toLowerCase()) {
         case 'pending':
-            return 'text-yellow-600 bg-yellow-100 px-2 py-1 rounded'; // Yellow for pending
+            return 'text-yellow-600 bg-yellow-100 px-2 py-1 rounded';
         case 'completed':
-            return 'text-green-600 bg-green-100 px-2 py-1 rounded'; // Green for completed
+            return 'text-green-600 bg-green-100 px-2 py-1 rounded';
         case 'in-progress':
-            return 'text-blue-600 bg-blue-100 px-2 py-1 rounded'; // Blue for in-progress
+            return 'text-blue-600 bg-blue-100 px-2 py-1 rounded';
         case 'rejected':
-            return 'text-red-600 bg-red-100 px-2 py-1 rounded'; // Red for rejected
+            return 'text-red-600 bg-red-100 px-2 py-1 rounded';
         default:
-            return 'text-gray-600 bg-gray-100 px-2 py-1 rounded'; // Default gray
+            return 'text-gray-600 bg-gray-100 px-2 py-1 rounded';
     }
 };
 
-const AssignDuty: React.FC<AssignDutyProps> = ({ judge }) => {
-    const [candidates, setCandidates] = useState<Candidate[]>([]); // Store the list of candidates
-    const [loading, setLoading] = useState<boolean>(true); // Track loading state
+const AssignDuty: React.FC<AssignDutyProps> = ({ judge, assignedCandidates }) => {
+    const [candidates, setCandidates] = useState<Candidate[]>([]);
+    const [loading, setLoading] = useState<boolean>(true);
 
     // Fetch the list of candidates for the judge from the API
     useEffect(() => {
         const fetchCandidates = async () => {
+            setLoading(true);
             try {
                 const response = await fetch(`http://localhost:3000/judge/${judge.id}`);
                 const data = await response.json();
@@ -53,8 +51,29 @@ const AssignDuty: React.FC<AssignDutyProps> = ({ judge }) => {
                 setLoading(false);
             }
         };
+
         fetchCandidates();
     }, [judge.id]);
+
+    console.log(assignedCandidates)
+
+    // Effect to handle changes in assignedCandidates
+    useEffect(() => {
+        // Update the candidates whenever assignedCandidates changes
+        setCandidates((prevCandidates) => {
+            const updatedCandidates = [...prevCandidates];
+            assignedCandidates.forEach(newCandidate => {
+                const index = updatedCandidates.findIndex(c => c.id === newCandidate.id);
+                if (index === -1) {
+                    updatedCandidates.push(newCandidate); // Add new candidate
+                } else {
+                    updatedCandidates[index] = newCandidate; // Update existing candidate
+                }
+            });
+
+            return updatedCandidates;
+        });
+    }, [assignedCandidates]);
 
     if (loading) return <div>Loading candidates for {judge.name}...</div>;
 
