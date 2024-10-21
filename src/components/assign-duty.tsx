@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 
 // Interface for Candidate data
@@ -18,6 +19,22 @@ export interface Judge {
 interface AssignDutyProps {
     judge: Judge; // The judge for whom candidates are being listed
 }
+
+// Helper function to return the class based on the candidate status
+const getStatusClass = (state: string) => {
+    switch (state.toLowerCase()) {
+        case 'pending':
+            return 'text-yellow-600 bg-yellow-100 px-2 py-1 rounded'; // Yellow for pending
+        case 'completed':
+            return 'text-green-600 bg-green-100 px-2 py-1 rounded'; // Green for completed
+        case 'in-progress':
+            return 'text-blue-600 bg-blue-100 px-2 py-1 rounded'; // Blue for in-progress
+        case 'rejected':
+            return 'text-red-600 bg-red-100 px-2 py-1 rounded'; // Red for rejected
+        default:
+            return 'text-gray-600 bg-gray-100 px-2 py-1 rounded'; // Default gray
+    }
+};
 
 const AssignDuty: React.FC<AssignDutyProps> = ({ judge }) => {
     const [candidates, setCandidates] = useState<Candidate[]>([]); // Store the list of candidates
@@ -59,7 +76,11 @@ const AssignDuty: React.FC<AssignDutyProps> = ({ judge }) => {
                         {candidates.map((candidate) => (
                             <tr key={candidate.id} className="border-b">
                                 <td className="py-2 px-4">{candidate.subject}</td>
-                                <td className="py-2 px-4">{candidate.state}</td>
+                                <td className="py-2 px-4">
+                                    <span className={getStatusClass(candidate.state)}>
+                                        {candidate.state}
+                                    </span>
+                                </td>
                                 <td className="py-2 px-4">{candidate.email}</td>
                             </tr>
                         ))}
@@ -71,3 +92,4 @@ const AssignDuty: React.FC<AssignDutyProps> = ({ judge }) => {
 };
 
 export default AssignDuty;
+
