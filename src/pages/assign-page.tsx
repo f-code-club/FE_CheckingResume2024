@@ -57,33 +57,11 @@ export const AssignPage: React.FC = () => {
         staleTime: Infinity,
     });
 
-    const { isLoading: resumeIsLoading, isError: resumeIsError, data: resumeData, error: resumeError } = useQuery<ResumeData[], Error>({
-        queryKey: ['all_resumes'],
-        queryFn: async () => {
-            const response = await fetch(`${config.api_url}/resume`, {
-                credentials: 'include',
-            });
-            if (!response.ok) {
-                const error = await response.json();
-                throw new Error(error.message);
-            }
-            return response.json();
-        },
-        staleTime: Infinity,
-    });
-
     const { isLoading: judgeLoading, isError: judgeError, data: judges } = useFetchJudges();
 
     const filteredEmails = useMemo(() => {
         return emailData?.filter((email) => email.judgeName === null) || [];
     }, [emailData]);
-
-    const selectedResume = useMemo(() => {
-        if (selectedEmail && resumeData) {
-            return resumeData.find((resume) => resume.id === selectedEmail.id);
-        }
-        return null;
-    }, [selectedEmail, resumeData]);
 
     const handleJudgeChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
         const selectedJudgeId = parseInt(event.target.value, 10);
@@ -134,8 +112,6 @@ export const AssignPage: React.FC = () => {
 
     if (isLoading || judgeLoading) return <div>Loading data...</div>;
     if (isError || judgeError) return <div>Error: {error?.message || judgeError?.message}</div>;
-    if (resumeIsLoading) return <div>Loading resumes...</div>;
-    if (resumeIsError) return <div>Error loading resumes: {resumeError?.message}</div>;
 
     return (
         <div className="flex h-screen bg-gray-100">
@@ -153,10 +129,6 @@ export const AssignPage: React.FC = () => {
                                 initialEmails={filteredEmails}
                                 onSelectEmail={setSelectedEmail}
                                 selectedEmailId={selectedEmail?.id || null}
-                                selectedResumeData={selectedResume ? base64_to_pdf_url(selectedResume.data) : null}
-                                isPending={resumeIsLoading}
-                                isError={resumeIsError}
-                                error={resumeError}
                                 onAssignJudge={handleAssignJudge}
                             />
                         </div>
