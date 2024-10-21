@@ -9,6 +9,7 @@ import { FileWarning } from 'lucide-react';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 
+// ResumeViewer component for displaying the PDF
 interface ResumeViewerProps {
     isPending: boolean;
     isError: boolean;
@@ -65,7 +66,7 @@ export const ResumeViewer: React.FC<ResumeViewerProps> = ({
     }
 
     return (
-        <ScrollArea className="w- h-full">
+        <ScrollArea className="w-full h-full">
             {data && (
                 <Worker workerUrl="https://unpkg.com/pdfjs-dist@3.4.120/build/pdf.worker.min.js">
                     <div className="w-full h-full">
@@ -77,5 +78,68 @@ export const ResumeViewer: React.FC<ResumeViewerProps> = ({
                 </Worker>
             )}
         </ScrollArea>
+    );
+};
+
+// Interface for EmailContent props
+interface EmailContentProps {
+    content: string;
+}
+
+const EmailContent: React.FC<EmailContentProps> = ({ content }) => {
+    return (
+        <ScrollArea className="w-full p-4 bg-gray-50 rounded-lg shadow-md">
+            <h3 className="text-xl font-semibold mb-2">Email Content</h3>
+            <div className="prose prose-lg">
+                {/* Render email content (HTML or text) */}
+                <div dangerouslySetInnerHTML={{ __html: content }} />
+            </div>
+        </ScrollArea>
+    );
+};
+
+// Interface for Email data
+interface Email {
+    id: number;
+    subject: string;
+    content: string;
+    pdfPath: string;
+    state: string;
+    candidateEmail: string;
+    judgeName: string | null;
+}
+
+// Props for the EmailWithResumeViewer component
+interface EmailWithResumeViewerProps {
+    emailContent: string;
+    resumeData: string | null; // Base64 string for the PDF data
+    isPending: boolean; // For loading state of the PDF viewer
+    isError: boolean; // For error state of the PDF viewer
+    error: Error | null; // Error object for the PDF viewer
+}
+
+export const EmailWithResumeViewer: React.FC<EmailWithResumeViewerProps> = ({
+    emailContent,
+    resumeData,
+    isPending,
+    isError,
+    error,
+}) => {
+    console.log(emailContent)
+    return (
+        <div className="flex flex-col space-y-6">
+            {/* Resume Viewer */}
+            <div className="w-full h-[500px] overflow-auto">
+                <ResumeViewer
+                    isPending={isPending}
+                    isError={isError}
+                    data={resumeData}
+                    error={error}
+                />
+            </div>
+
+            {/* Email Content */}
+            <EmailContent content={emailContent} />
+        </div>
     );
 };

@@ -6,10 +6,10 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Menu } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ResumeViewer } from '@/components/resume-viewer'
-import FeedbackEditor from '@/components/feedback-editor'
+import { FeedbackEditor } from '@/components/feedback-editor'
 import config from '@/config'
 
-interface ResumeData {
+export interface ResumeData {
     data: string
     id: number
 }
@@ -110,7 +110,7 @@ export const FeedbackPage: React.FC = () => {
                         <Card className="h-full flex-grow flex flex-col overflow-hidden">
                             <CardContent className="flex-grow p-4 overflow-hidden">
                                 <div className="h-full overflow-y-auto">
-                                    <FeedbackEditor resume_id={data?.id}/>
+                                    <FeedbackEditor resume_id={data?.id} />
                                 </div>
                             </CardContent>
                         </Card>
