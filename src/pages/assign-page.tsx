@@ -1,3 +1,4 @@
+
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import config from '@/config';
@@ -15,7 +16,6 @@ interface EmailData {
     candidateEmail: string;
     judgeName: string | null;
 }
-
 
 // Custom hook to fetch judges
 const useFetchJudges = () => {
@@ -130,6 +130,9 @@ export const AssignPage: React.FC = () => {
                                     value={selectedJudge?.id || ''}
                                     onChange={handleJudgeChange}
                                 >
+                                    <option value="" disabled>
+                                        Choose here
+                                    </option>
                                     {judges?.map((judge) => (
                                         <option key={judge.id} value={judge.id}>
                                             {judge.name}
