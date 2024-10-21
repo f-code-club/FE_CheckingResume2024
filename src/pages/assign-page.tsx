@@ -1,12 +1,12 @@
+
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import config from '@/config';
-import EmailList from '@/components/email-list'; // Import the EmailList component
-import { ResumeViewer } from '@/components/resume-viewer';
+import EmailList from '@/components/email-list';
 import { ResumeData } from './feedback-page';
 import { base64_to_pdf_url } from '@/lib/utils';
+import AssignDuty, { Judge } from '@/components/assign-duty';
 
-// Define the interface for email data
 interface EmailData {
     id: number;
     subject: string;
@@ -17,9 +17,25 @@ interface EmailData {
     judgeName: string | null;
 }
 
-// Define the main component
+// Custom hook to fetch judges
+const useFetchJudges = () => {
+    return useQuery<Judge[], Error>({
+        queryKey: ['judges'],
+        queryFn: async () => {
+            const response = await fetch('http://localhost:3000/judge');
+            if (!response.ok) {
+                throw new Error('Failed to fetch judges');
+            }
+            return response.json();
+        },
+        staleTime: Infinity,
+    });
+};
+
+// Main component
 export const AssignPage: React.FC = () => {
     const [selectedEmail, setSelectedEmail] = useState<EmailData | null>(null); // Track selected email
+    const [selectedJudge, setSelectedJudge] = useState<Judge | null>(null); // Track selected judge
 
     // Fetch email data from the API
     const { isLoading, isError, data: emailData, error } = useQuery<EmailData[], Error>({
@@ -37,7 +53,6 @@ export const AssignPage: React.FC = () => {
         staleTime: Infinity,
     });
 
-
     // Fetch all resumes
     const { isLoading: resumeIsLoading, isError: resumeIsError, data: resumeData, error: resumeError } = useQuery<ResumeData[], Error>({
         queryKey: ['all_resumes'],
@@ -54,23 +69,32 @@ export const AssignPage: React.FC = () => {
         staleTime: Infinity,
     });
 
+    // Fetch judges using custom hook
+    const { isLoading: judgeLoading, isError: judgeError, data: judges } = useFetchJudges();
+
     // Filter emails where judgeName is null
     const filteredEmails = useMemo(() => {
-        return emailData?.filter(email => email.judgeName === null) || [];
+        return emailData?.filter((email) => email.judgeName === null) || [];
     }, [emailData]);
-    console.log(filteredEmails)
 
     // Filter resume by selected email's ID
     const selectedResume = useMemo(() => {
         if (selectedEmail && resumeData) {
-            console.log(selectedEmail.id);
-            return resumeData.find(resume => resume.id === selectedEmail.id); // Match by email ID
+            return resumeData.find((resume) => resume.id === selectedEmail.id); // Match by email ID
         }
         return null;
     }, [selectedEmail, resumeData]);
 
-    if (isLoading) return <div>Loading emails...</div>;
-    if (isError) return <div>Error: {error?.message}</div>;
+    // Handle judge selection
+    const handleJudgeChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
+        const selectedJudgeId = parseInt(event.target.value, 10);
+        const judge = judges?.find((j) => j.id === selectedJudgeId) || null;
+        setSelectedJudge(judge); // Update the selected judge
+    };
+
+    // Handling Loading & Error States
+    if (isLoading || judgeLoading) return <div>Loading data...</div>;
+    if (isError || judgeError) return <div>Error: {error?.message || judgeError?.message}</div>;
 
     return (
         <div className="flex h-screen bg-gray-100">
@@ -85,7 +109,7 @@ export const AssignPage: React.FC = () => {
                     <div className="flex justify-between items-center w-full h-5/6">
                         <div className="w-1/2 h-full overflow-y-auto">
                             <EmailList
-                                initialEmails={filteredEmails} // Pass filtered emails to EmailList
+                                initialEmails={filteredEmails}
                                 onSelectEmail={setSelectedEmail}
                                 selectedEmailId={selectedEmail?.id || null}
                                 selectedResumeData={selectedResume ? base64_to_pdf_url(selectedResume.data) : null}
@@ -93,6 +117,31 @@ export const AssignPage: React.FC = () => {
                                 isError={resumeIsError}
                                 error={resumeError}
                             />
+                        </div>
+
+                        <div className="w-1/2 h-full overflow-y-auto p-4">
+                            <div className="mb-4">
+                                <label htmlFor="judgeSelect" className="block text-lg font-semibold mb-2">
+                                    Select a Judge:
+                                </label>
+                                <select
+                                    id="judgeSelect"
+                                    className="border p-2 rounded w-full"
+                                    value={selectedJudge?.id || ''}
+                                    onChange={handleJudgeChange}
+                                >
+                                    <option value="" disabled>
+                                        Choose here
+                                    </option>
+                                    {judges?.map((judge) => (
+                                        <option key={judge.id} value={judge.id}>
+                                            {judge.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {selectedJudge && <AssignDuty judge={selectedJudge} />}
                         </div>
                     </div>
                 </div>
