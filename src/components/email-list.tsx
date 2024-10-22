@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { EmailWithResumeViewer } from './resume-viewer'; // Import the EmailWithResumeViewer component
-import { base64_to_pdf_url } from '@/lib/utils';
 
-// Interface for Email data
+import React, { useEffect, useState } from 'react';
+import { EmailWithResumeViewer } from './resume-viewer'; // Adjust the import path as needed
+import { base64_to_pdf_url } from '@/lib/utils'; // Adjust the import path as needed
+import { ChevronDown, ChevronUp, User } from 'lucide-react';
+
 interface Email {
     id: number;
-    candidate_id: number; // Assuming each email has a candidate_id
+    candidate_id: number;
     subject: string;
     content: string;
     pdfPath: string;
@@ -14,37 +15,94 @@ interface Email {
     judgeName: string | null;
 }
 
-// Interface for Judge data
 interface Judge {
     id: number;
     name: string;
 }
 
-// Interface for AssignData
-interface AssignData {
-    resumeId: number;
-    judgeId: number;
+interface EmailListProps {
+    initialEmails: Email[];
+    onSelectEmail: (email: Email) => void;
+    selectedEmailId: number | null;
+    onAssignJudge: (emailId: number, judgeId: number) => Promise<void>;
 }
 
-// Props for the EmailList component
-interface EmailListProps {
-    initialEmails: Email[]; // List of emails to display
-    onSelectEmail: (email: Email) => void; // Function to handle email selection
-    selectedEmailId: number | null; // ID of the selected email
-}
+const JudgeSelector: React.FC<{
+    email: Email;
+    judges: Judge[];
+    onAssign: (emailId: number, judgeId: number) => void;
+}> = ({ email, judges, onAssign }) => {
+    if (email.judgeName) {
+        return (
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-200 text-green-800">
+                <User className="w-4 h-4 mr-1" />
+                {email.judgeName}
+            </span>
+        );
+    }
+
+    return (
+        <select
+            className="form-select block w-full pl-3 pr-10 py-2 text-sm border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-300 rounded-md bg-white text-gray-800"
+            value=""
+            onChange={(e) => {
+                const judgeId = parseInt(e.target.value, 10);
+                onAssign(email.id, judgeId);
+            }}
+        >
+            <option value="">Select Judge</option>
+            {judges.map((judge) => (
+                <option key={judge.id} value={judge.id}>
+                    {judge.name}
+                </option>
+            ))}
+        </select>
+    );
+};
+
+const EmailItem: React.FC<{
+    email: Email;
+    isSelected: boolean;
+    isOpen: boolean;
+    judges: Judge[];
+    onSelect: () => void;
+    onAssign: (emailId: number, judgeId: number) => void;
+}> = ({ email, isSelected, isOpen, judges, onSelect, onAssign }) => (
+    <div className={`border-b border-gray-300 ${isSelected ? 'bg-blue-100' : 'bg-white hover:bg-blue-50'}`}>
+        <div
+            className="flex items-center justify-between p-4 cursor-pointer transition-colors duration-150"
+            onClick={onSelect}
+        >
+            <div className="flex-grow">
+                <h3 className="text-lg font-semibold text-gray-800 mb-1">{email.subject}</h3>
+                <p className="text-sm text-gray-600">{email.candidateEmail}</p>
+            </div>
+            <div className="flex items-center space-x-4">
+                <JudgeSelector email={email} judges={judges} onAssign={onAssign} />
+                {isOpen ? (
+                    <ChevronUp className="w-5 h-5 text-gray-600" />
+                ) : (
+                    <ChevronDown className="w-5 h-5 text-gray-600" />
+                )}
+            </div>
+        </div>
+    </div>
+);
 
 const EmailList: React.FC<EmailListProps> = ({
-    initialEmails = [], // Default to an empty array if initialEmails is undefined
+    initialEmails = [],
     onSelectEmail,
     selectedEmailId,
+    onAssignJudge,
 }) => {
-    const [emails, setEmails] = useState<Email[]>(initialEmails); // Store the email list
-    const [judges, setJudges] = useState<Judge[]>([]); // List of available judges
-    const [pdfURL, setPdfURL] = useState<{ [key: number]: string }>({}); // Tracks base64 data for each email
-    const [loadingResumeMap, setLoadingResumeMap] = useState<{ [key: number]: boolean }>({}); // Tracks loading state for each email
-    const [viewerOpenMap, setViewerOpenMap] = useState<{ [key: number]: boolean }>({}); // Tracks the visibility of ResumeViewer for each email
+    const [emails, setEmails] = useState<Email[]>(initialEmails);
+    const [judges, setJudges] = useState<Judge[]>([]);
+    const [viewerOpenMap, setViewerOpenMap] = useState<{ [key: number]: boolean }>({});
+    const [selectedResumeData, setSelectedResumeData] = useState<string | null>(null);
+    const [isPending, setIsPending] = useState<boolean>(false);
+    const [isError, setIsError] = useState<boolean>(false);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-    // Fetch the list of judges from the API
     useEffect(() => {
         const fetchJudges = async () => {
             try {
@@ -58,129 +116,77 @@ const EmailList: React.FC<EmailListProps> = ({
         fetchJudges();
     }, []);
 
-    // Fetch the base64 PDF data for a specific email
-    const fetchBase64Data = async (emailId: number) => {
-        setLoadingResumeMap((prev) => ({ ...prev, [emailId]: true }));
+    useEffect(() => {
+        setEmails(initialEmails);
+    }, [initialEmails]);
+
+    const fetchResumeData = async (emailId: number) => {
+        setIsPending(true);
+        setIsError(false);
+        setErrorMessage(null);
+
         try {
             const response = await fetch(`http://localhost:3000/resume/${emailId}/pdf`);
-            const base64Data = await response.text(); // Expecting the response to be plain text (base64 string)
-
-            console.log(base64Data)
-
-            setPdfURL((prev) => ({ ...prev, [emailId]: base64_to_pdf_url(base64Data) })); // Store base64 data in state
-        } catch (error) {
-            console.error('Error fetching resume base64 data:', error);
-        } finally {
-            setLoadingResumeMap((prev) => ({ ...prev, [emailId]: false }));
-        }
-    };
-
-    // Handle judge assignment
-    const handleAssignJudge = async (emailId: number, judgeId: number) => {
-        const assignData: AssignData = {
-            resumeId: emailId,
-            judgeId: judgeId,
-        };
-
-        try {
-            const response = await fetch(`http://localhost:3000/resume/assign`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(assignData),
-            });
-
             if (!response.ok) {
-                console.error('Error assigning judge:', response.statusText);
-            } else {
-                // Get the candidate ID of the assigned email
-                const assignedEmail = emails.find((email) => email.id === emailId);
-                if (assignedEmail) {
-                    // Filter out all emails that have the same candidate_id
-                    setEmails((prevEmails) =>
-                        prevEmails.filter((email) => email.candidate_id !== assignedEmail.candidate_id)
-                    );
-                }
+                throw new Error('Failed to fetch resume data');
             }
+            const base64Data = await response.text();
+            setSelectedResumeData(base64_to_pdf_url(base64Data));
         } catch (error) {
-            console.error('Error in API call:', error);
+            setIsError(true);
+            setErrorMessage(error.message);
+            console.error('Error fetching resume data:', error);
+        } finally {
+            setIsPending(false);
         }
     };
 
-    // Handle opening and closing the ResumeViewer
+    const handleAssignJudge = async (emailId: number, judgeId: number) => {
+        await onAssignJudge(emailId, judgeId);
+        setEmails(prevEmails => prevEmails.filter(email => email.id !== emailId));
+    };
+
     const handleToggleViewer = (emailId: number) => {
         setViewerOpenMap((prev) => ({
             ...prev,
-            [emailId]: !prev[emailId], // Toggle the open state of the viewer
+            [emailId]: !prev[emailId],
         }));
 
-        // Fetch the base64 data if it's not already fetched
-        if (!pdfURL[emailId]) {
-            fetchBase64Data(emailId);
+        if (!viewerOpenMap[emailId]) {
+            fetchResumeData(emailId);
         }
     };
 
     return (
-        <div className="h-full bg-white shadow-md rounded-lg overflow-hidden">
-            <div className="overflow-y-auto h-full"> {/* Make table scrollable */}
-                <table className="w-full">
-                    <thead>
-                        <tr className="bg-gray-100">
-                            <th className="py-2 px-4 text-left">Email Headers</th>
-                            <th className="py-2 px-4 text-left">Assign Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {emails.map((email) => (
-                            <React.Fragment key={email.id}>
-                                <tr
-                                    className={`border-b hover:bg-gray-50 cursor-pointer ${selectedEmailId === email.id ? 'bg-blue-100' : ''}`}
-                                    onClick={() => {
-                                        onSelectEmail(email);
-                                        handleToggleViewer(email.id); // Toggle the resume viewer when email is clicked
-                                    }}
-                                >
-                                    <td className="w-3/4 py-2 px-4">{email.subject}</td>
-                                    <td className="w-1/4 py-2 px-4">
-                                        {email.judgeName ? (
-                                            <span className="text-green-500">{email.judgeName}</span>
-                                        ) : (
-                                            <select
-                                                className="border p-1 rounded"
-                                                value={""}
-                                                onChange={(e) => {
-                                                    const judgeId = parseInt(e.target.value, 10);
-                                                    handleAssignJudge(email.id, judgeId); // Handle judge assignment
-                                                }}
-                                            >
-                                                <option value="">Select Judge</option>
-                                                {judges.map((judge) => (
-                                                    <option key={judge.id} value={judge.id}>
-                                                        {judge.name}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        )}
-                                    </td>
-                                </tr>
-
-                                {/* Conditionally render EmailWithResumeViewer below the selected email */}
-                                {selectedEmailId === email.id && viewerOpenMap[email.id] && (
-                                    <tr>
-                                        <td colSpan={2}>
-                                            <EmailWithResumeViewer
-                                                emailContent={email.content}
-                                                resumeData={pdfURL[email.id]}
-                                                isPending={loadingResumeMap[email.id]}
-                                                isError={false}
-                                                onClose={() => handleToggleViewer(email.id)}
-                                            />
-                                        </td>
-                                    </tr>
-                                )}
-                            </React.Fragment>
-                        ))}
-                    </tbody>
-                </table>
+        <div className="bg-gray-50 shadow-lg rounded-lg overflow-hidden border border-gray-300">
+            <div className="overflow-y-auto max-h-[calc(100vh-200px)]">
+                {emails.map((email) => (
+                    <React.Fragment key={email.id}>
+                        <EmailItem
+                            email={email}
+                            isSelected={selectedEmailId === email.id}
+                            isOpen={viewerOpenMap[email.id]}
+                            judges={judges}
+                            onSelect={() => {
+                                onSelectEmail(email);
+                                handleToggleViewer(email.id);
+                            }}
+                            onAssign={handleAssignJudge}
+                        />
+                        {selectedEmailId === email.id && viewerOpenMap[email.id] && (
+                            <div className="p-6 bg-gray-100 border-t border-gray-300 shadow-sm">
+                                <EmailWithResumeViewer
+                                    emailContent={email.content}
+                                    resumeData={selectedResumeData}
+                                    isPending={isPending} // Pass isPending to EmailWithResumeViewer
+                                    isError={isError} // Pass isError to EmailWithResumeViewer
+                                    error={errorMessage} // Pass error message to EmailWithResumeViewer
+                                    onClose={() => handleToggleViewer(email.id)}
+                                />
+                            </div>
+                        )}
+                    </React.Fragment>
+                ))}
             </div>
         </div>
     );

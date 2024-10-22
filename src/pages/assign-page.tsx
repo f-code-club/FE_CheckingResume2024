@@ -1,11 +1,8 @@
-
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import config from '@/config';
 import EmailList from '@/components/email-list';
-import { ResumeData } from './feedback-page';
-import { base64_to_pdf_url } from '@/lib/utils';
-import AssignDuty, { Judge } from '@/components/assign-duty';
+import AssignDuty, { Judge, Candidate } from '@/components/assign-duty';
 
 interface EmailData {
     id: number;
@@ -17,7 +14,11 @@ interface EmailData {
     judgeName: string | null;
 }
 
-// Custom hook to fetch judges
+interface AssignData {
+    resumeId: number;
+    judgeId: number;
+}
+
 const useFetchJudges = () => {
     return useQuery<Judge[], Error>({
         queryKey: ['judges'],
@@ -32,12 +33,12 @@ const useFetchJudges = () => {
     });
 };
 
-// Main component
 export const AssignPage: React.FC = () => {
-    const [selectedEmail, setSelectedEmail] = useState<EmailData | null>(null); // Track selected email
-    const [selectedJudge, setSelectedJudge] = useState<Judge | null>(null); // Track selected judge
+    const [emails, setEmails] = useState<EmailData[]>([]);
+    const [selectedEmail, setSelectedEmail] = useState<EmailData | null>(null);
+    const [selectedJudge, setSelectedJudge] = useState<Judge | null>(null);
+    const [assignedCandidates, setAssignedCandidates] = useState<Candidate[]>([]);
 
-    // Fetch email data from the API
     const { isLoading, isError, data: emailData, error } = useQuery<EmailData[], Error>({
         queryKey: ['emails'],
         queryFn: async () => {
@@ -53,44 +54,56 @@ export const AssignPage: React.FC = () => {
         staleTime: Infinity,
     });
 
-    // Fetch all resumes
-    const { isLoading: resumeIsLoading, isError: resumeIsError, data: resumeData, error: resumeError } = useQuery<ResumeData[], Error>({
-        queryKey: ['all_resumes'],
-        queryFn: async () => {
-            const response = await fetch(`${config.api_url}/resume`, {
-                credentials: 'include',
-            });
-            if (!response.ok) {
-                const error = await response.json();
-                throw new Error(error.message);
-            }
-            return response.json();
-        },
-        staleTime: Infinity,
-    });
-
-    // Fetch judges using custom hook
     const { isLoading: judgeLoading, isError: judgeError, data: judges } = useFetchJudges();
 
-    // Filter emails where judgeName is null
-    const filteredEmails = useMemo(() => {
-        return emailData?.filter((email) => email.judgeName === null) || [];
+    useEffect(() => {
+        if (emailData) {
+            setEmails(emailData);
+        }
     }, [emailData]);
 
-    // Filter resume by selected email's ID
-    const selectedResume = useMemo(() => {
-        if (selectedEmail && resumeData) {
-            return resumeData.find((resume) => resume.id === selectedEmail.id); // Match by email ID
-        }
-        return null;
-    }, [selectedEmail, resumeData]);
+    const filteredEmails = useMemo(() => {
+        return emails.filter((email) => email.judgeName === null); // Only show emails without assigned judges
+    }, [emails]);
 
-    // Handle judge selection
-    const handleJudgeChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-        const selectedJudgeId = parseInt(event.target.value, 10);
-        const judge = judges?.find((j) => j.id === selectedJudgeId) || null;
-        setSelectedJudge(judge); // Update the selected judge
-    };
+    const handleAssignJudge = useCallback(async (emailId: number, judgeId: number) => {
+        const email = emails.find((email) => email.id === emailId);
+
+        if (email) {
+            const assignData: AssignData = {
+                resumeId: email.id, // Assuming this is the correct property for resumeId
+                judgeId: judgeId,
+            };
+
+            try {
+                const response = await fetch(`http://localhost:3000/resume/assign`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(assignData),
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    console.error('Error assigning judge:', errorData);
+                } else {
+                    // Update the emails state to remove assigned candidates
+                    setEmails((prevEmails) =>
+                        prevEmails.filter((email) => email.candidate_id !== email.candidate_id)
+                    );
+
+                    const newCandidate: Candidate = {
+                        id: emailId,
+                        subject: email.subject,
+                        state: 'pending',
+                        email: email.candidateEmail,
+                    };
+                    setAssignedCandidates((prev) => [...prev, newCandidate]);
+                }
+            } catch (error) {
+                console.error('Error in API call:', error);
+            }
+        }
+    }, [emails]);
 
     // Handling Loading & Error States
     if (isLoading || judgeLoading) return <div>Loading data...</div>;
@@ -101,9 +114,7 @@ export const AssignPage: React.FC = () => {
             <div className="flex-grow overflow-hidden">
                 <div className="h-full flex flex-col">
                     <header className="h-1/6 bg-white shadow-sm p-4 flex justify-between items-center">
-                        <h1 className="text-2xl font-bold text-gray-800">
-                            Resumé Review System
-                        </h1>
+                        <h1 className="text-2xl font-bold text-gray-800">Resumé Review System</h1>
                     </header>
 
                     <div className="flex justify-between items-center w-full h-5/6">
@@ -112,10 +123,7 @@ export const AssignPage: React.FC = () => {
                                 initialEmails={filteredEmails}
                                 onSelectEmail={setSelectedEmail}
                                 selectedEmailId={selectedEmail?.id || null}
-                                selectedResumeData={selectedResume ? base64_to_pdf_url(selectedResume.data) : null}
-                                isPending={resumeIsLoading}
-                                isError={resumeIsError}
-                                error={resumeError}
+                                onAssignJudge={handleAssignJudge}
                             />
                         </div>
 
@@ -128,11 +136,13 @@ export const AssignPage: React.FC = () => {
                                     id="judgeSelect"
                                     className="border p-2 rounded w-full"
                                     value={selectedJudge?.id || ''}
-                                    onChange={handleJudgeChange}
+                                    onChange={(e) => {
+                                        const judgeId = parseInt(e.target.value);
+                                        const judge = judges?.find(j => j.id === judgeId) || null;
+                                        setSelectedJudge(judge);
+                                    }}
                                 >
-                                    <option value="" disabled>
-                                        Choose here
-                                    </option>
+                                    <option value="" disabled>Choose here</option>
                                     {judges?.map((judge) => (
                                         <option key={judge.id} value={judge.id}>
                                             {judge.name}
@@ -141,7 +151,12 @@ export const AssignPage: React.FC = () => {
                                 </select>
                             </div>
 
-                            {selectedJudge && <AssignDuty judge={selectedJudge} />}
+                            {selectedJudge && (
+                                <AssignDuty
+                                    judge={selectedJudge}
+                                    assignedCandidates={assignedCandidates}
+                                />
+                            )}
                         </div>
                     </div>
                 </div>
