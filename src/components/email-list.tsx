@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { EmailWithResumeViewer } from './resume-viewer'; // Adjust the import path as needed
 import { base64_to_pdf_url } from '@/lib/utils'; // Adjust the import path as needed
 import { ChevronDown, ChevronUp, User } from 'lucide-react';
+import config from '@/config';
 
 interface Email {
     id: number;
@@ -106,7 +107,9 @@ const EmailList: React.FC<EmailListProps> = ({
     useEffect(() => {
         const fetchJudges = async () => {
             try {
-                const response = await fetch('http://localhost:3000/judge/');
+                const response = await fetch(`${config.api_url}/judge/`, {
+                    credentials: 'include'
+                });
                 const data = await response.json();
                 setJudges(data);
             } catch (error) {
@@ -126,7 +129,9 @@ const EmailList: React.FC<EmailListProps> = ({
         setErrorMessage(null);
 
         try {
-            const response = await fetch(`http://localhost:3000/resume/${emailId}/pdf`);
+            const response = await fetch(`${config.api_url}/resume/${emailId}/pdf`, {
+                credentials: 'include'
+            });
             if (!response.ok) {
                 throw new Error('Failed to fetch resume data');
             }

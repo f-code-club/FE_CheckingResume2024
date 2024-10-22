@@ -1,4 +1,5 @@
 
+import config from '@/config';
 import React, { useEffect, useState } from 'react';
 
 export interface Candidate {
@@ -20,16 +21,16 @@ interface AssignDutyProps {
 
 const getStatusClass = (state: string) => {
     switch (state.toLowerCase()) {
-        case 'pending':
-            return 'text-yellow-600 bg-yellow-100 px-2 py-1 rounded';
-        case 'completed':
-            return 'text-green-600 bg-green-100 px-2 py-1 rounded';
-        case 'in-progress':
-            return 'text-blue-600 bg-blue-100 px-2 py-1 rounded';
-        case 'rejected':
-            return 'text-red-600 bg-red-100 px-2 py-1 rounded';
-        default:
-            return 'text-gray-600 bg-gray-100 px-2 py-1 rounded';
+    case 'pending':
+        return 'text-yellow-600 bg-yellow-100 px-2 py-1 rounded';
+    case 'completed':
+        return 'text-green-600 bg-green-100 px-2 py-1 rounded';
+    case 'in-progress':
+        return 'text-blue-600 bg-blue-100 px-2 py-1 rounded';
+    case 'rejected':
+        return 'text-red-600 bg-red-100 px-2 py-1 rounded';
+    default:
+        return 'text-gray-600 bg-gray-100 px-2 py-1 rounded';
     }
 };
 
@@ -42,7 +43,9 @@ const AssignDuty: React.FC<AssignDutyProps> = ({ judge, assignedCandidates }) =>
         const fetchCandidates = async () => {
             setLoading(true);
             try {
-                const response = await fetch(`http://localhost:3000/judge/${judge.id}`);
+                const response = await fetch(`${config.api_url}/judge/${judge.id}`, {
+                    credentials: 'include'
+                });
                 const data = await response.json();
                 setCandidates(data); // Fetch initial candidates for the specified judge
             } catch (error) {
