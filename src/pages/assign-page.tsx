@@ -23,7 +23,9 @@ const useFetchJudges = () => {
     return useQuery<Judge[], Error>({
         queryKey: ['judges'],
         queryFn: async () => {
-            const response = await fetch('http://localhost:3000/judge');
+            const response = await fetch(`${config.api_url}/judge`, {
+                credentials: 'include'
+            });
             if (!response.ok) {
                 throw new Error('Failed to fetch judges');
             }
@@ -76,7 +78,8 @@ export const AssignPage: React.FC = () => {
             };
 
             try {
-                const response = await fetch(`http://localhost:3000/resume/assign`, {
+                const response = await fetch(`${config.api_url}/resume/assign`, {
+                    credentials: 'include',
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(assignData),
