@@ -22,7 +22,7 @@ export const base64_to_pdf_url = (data: string) => {
 
         // Create a blob and return the URL
         const blob = new Blob([byteArray], { type: 'application/pdf' });
-        console.log(blob);
+        
         
         return URL.createObjectURL(blob);
     } catch (error) {
