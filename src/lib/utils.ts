@@ -2,28 +2,31 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
 export const base64_to_pdf_url = (data: string) => {
+    console.log(data)
     if (!data) {
         throw new Error("No data provided for conversion to PDF URL.");
     }
 
     // Clean the base64 string by removing any invalid characters
-    const base64String = data.replace(/[\r\n]+/g, ""); // Remove newlines
-    const base64Data = base64String.replace(/^data:application\/pdf;base64,/, ""); // Remove any prefix
+    const cleanedBase64String = data./*  */replace(/[\r\n\s]+/g, ""); // Remove newlines and whitespace
+    const base64Data = cleanedBase64String.replace(/^data:application\/pdf;base64,/, ""); // Remove any prefix if it exists
 
     try {
-        const bytes = atob(base64Data);
-        const byteNumbers = new Uint8Array(bytes.length);
-
-        for (let i = 0; i < bytes.length; i++) {
-            byteNumbers[i] = bytes.charCodeAt(i);
+        // Convert the base64 string to binary data
+        const byteCharacters = atob(base64Data);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+            byteNumbers[i] = byteCharacters.charCodeAt(i);
         }
+        const byteArray = new Uint8Array(byteNumbers);
 
-        const blob = new Blob([byteNumbers], { type: 'application/pdf' });
+        // Create a blob and return the URL
+        const blob = new Blob([byteArray], { type: 'application/pdf' });
         return URL.createObjectURL(blob);
     } catch (error) {
         console.error("Failed to convert base64 to PDF URL:", error);
         throw error;
     }
-}
+};
 export function cn(...inputs: ClassValue[]) { return twMerge(clsx(inputs)); };
 
