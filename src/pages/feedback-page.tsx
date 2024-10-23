@@ -84,11 +84,12 @@ export function FeedbackPage() {
     }, [data])
 
     const settings = {
-        dots: true,
+        dots: false,
         infinite: true,
         speed: 500,
         slidesToShow: 1,
         slidesToScroll: 1,
+        arrows: false,
         afterChange: (current: number) => {
             setSelectedResumeIndex(current)
             if (data?.resumes) {
@@ -99,6 +100,7 @@ export function FeedbackPage() {
         vertical: false,
         verticalSwiping: false,
         adaptiveHeight: true,
+        
     }
 
     const memoizedSlider = useMemo(() => (
