@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react'
+import React, { useState, useMemo, useEffect, useRef, JSXElementConstructor } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -102,7 +102,8 @@ export function FeedbackPage() {
         adaptiveHeight: true,
         
     }
-
+    
+    
     const memoizedSlider = useMemo(() => (
         <Slider {...settings} ref={sliderRef}>
             {data?.resumes.map((resume, index) => (
@@ -122,9 +123,11 @@ export function FeedbackPage() {
                                         selectedResumeIndex === index && selectedResumePdf
                                             ? base64_to_pdf_url(selectedResumePdf)
                                             : null
+                                       
                                     }
                                     error={selectedResumeIndex === index ? pdfError : null}
                                 />
+                                
                             </div>
                             <Separator />
                             <div>
@@ -142,6 +145,10 @@ export function FeedbackPage() {
             ))}
         </Slider>
     ), [data, selectedResumeIndex, selectedResumePdf, isPdfLoading, pdfError])
+
+
+
+   
 
     const handleNext = () => {
         sliderRef.current?.slickNext()

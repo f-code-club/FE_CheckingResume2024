@@ -64,7 +64,7 @@ export const ResumeViewer: React.FC<ResumeViewerProps> = ({
     if (isError) {
         return renderError(error!.toString());
     }
-
+    
     return (
         <ScrollArea className="w-full h-full">
             {data && (
@@ -74,6 +74,7 @@ export const ResumeViewer: React.FC<ResumeViewerProps> = ({
                             fileUrl={data}
                             plugins={[defaultLayoutPluginInstance]}
                         />
+                       
                     </div>
                 </Worker>
             )}

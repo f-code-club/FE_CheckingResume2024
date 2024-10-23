@@ -4,7 +4,8 @@ import { FeedbackPage } from '@/pages/feedback-page';
 import { LoginPage } from '@/pages/login-page';
 import { Toaster } from '@/components/ui/toaster';
 import { AssignPage } from './pages/assign-page';
-
+import "slick-carousel/slick/slick.css";
+import "slick-carousel/slick/slick-theme.css";
 const queryClient = new QueryClient();
 
 const App = () => {
