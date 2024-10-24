@@ -130,7 +130,7 @@ export const FeedbackEditor: React.FC<FeedbackEditorProps> = ({ resume_id })  =>
                             id="score"
                             placeholder="Enter score"
                             value={score}
-                            onChange={e => setScore(e.target.value)}
+                            onChange={e => setScore(Number(e.target.value))}
                             className="pr-16"
                             min={0}
                             max={100}
