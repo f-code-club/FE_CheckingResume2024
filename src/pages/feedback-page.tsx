@@ -84,11 +84,12 @@ export function FeedbackPage() {
     }, [data])
 
     const settings = {
-        dots: true,
+        dots: false,
         infinite: true,
         speed: 500,
         slidesToShow: 1,
         slidesToScroll: 1,
+        arrows: false,
         afterChange: (current: number) => {
             setSelectedResumeIndex(current)
             if (data?.resumes) {
@@ -99,8 +100,10 @@ export function FeedbackPage() {
         vertical: false,
         verticalSwiping: false,
         adaptiveHeight: true,
+        
     }
-
+    
+    
     const memoizedSlider = useMemo(() => (
         <Slider {...settings} ref={sliderRef}>
             {data?.resumes.map((resume, index) => (
@@ -120,9 +123,11 @@ export function FeedbackPage() {
                                         selectedResumeIndex === index && selectedResumePdf
                                             ? base64_to_pdf_url(selectedResumePdf)
                                             : null
+                                       
                                     }
                                     error={selectedResumeIndex === index ? pdfError : null}
                                 />
+                                
                             </div>
                             <Separator />
                             <div>
@@ -140,6 +145,10 @@ export function FeedbackPage() {
             ))}
         </Slider>
     ), [data, selectedResumeIndex, selectedResumePdf, isPdfLoading, pdfError])
+
+
+
+   
 
     const handleNext = () => {
         sliderRef.current?.slickNext()

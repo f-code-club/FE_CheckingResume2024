@@ -22,11 +22,13 @@ export const base64_to_pdf_url = (data: string) => {
 
         // Create a blob and return the URL
         const blob = new Blob([byteArray], { type: 'application/pdf' });
+        
+        
         return URL.createObjectURL(blob);
     } catch (error) {
         console.error("Failed to convert base64 to PDF URL:", error);
         throw error;
     }
 };
-export function cn(...inputs: ClassValue[]) { return twMerge(clsx(inputs)); };
+export function cn(...inputs: ClassValue[]) { return twMerge(clsx(inputs)); }
 
