@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import config from '@/config';
 import EmailList from '@/components/email-list';
-import AssignDuty, { Judge, Candidate } from '@/components/assign-duty';
+import AssignDuty, { Judge, Resume } from '@/components/assign-duty';
 
 interface EmailData {
     id: number;
@@ -39,7 +39,7 @@ export const AssignPage: React.FC = () => {
     const [emails, setEmails] = useState<EmailData[]>([]);
     const [selectedEmail, setSelectedEmail] = useState<EmailData | null>(null);
     const [selectedJudge, setSelectedJudge] = useState<Judge | null>(null);
-    const [assignedCandidates, setAssignedCandidates] = useState<Candidate[]>([]);
+    const [assignedCandidates, setAssignedCandidates] = useState<Resume[]>([]);
 
     const { isLoading, isError, data: emailData, error } = useQuery<EmailData[], Error>({
         queryKey: ['emails'],
@@ -94,7 +94,7 @@ export const AssignPage: React.FC = () => {
                         prevEmails.filter((email) => email.candidate_id !== email.candidate_id)
                     );
 
-                    const newCandidate: Candidate = {
+                    const newCandidate: Resume = {
                         id: emailId,
                         subject: email.subject,
                         state: 'pending',
