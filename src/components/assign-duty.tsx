@@ -1,74 +1,181 @@
+import config from '@/config'
+import { useEffect, useState } from 'react'
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table"
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select"
+import {
+    ColumnDef,
+    flexRender,
+    getCoreRowModel,
+    useReactTable,
+} from "@tanstack/react-table"
+import { toast } from "@/hooks/use-toast"
 
-import config from '@/config';
-import React, { useEffect, useState } from 'react';
-
-export interface Candidate {
-    id: number;
-    subject: string;
-    state: string;
-    email: string;
+export interface Resume {
+  id: number
+  content: string
+  state: string
+  email: string
 }
 
 export interface Judge {
-    id: number;
-    name: string;
+  id: number
+  name: string
 }
 
 interface AssignDutyProps {
-    judge: Judge; // Judge to whom the candidates are assigned
-    assignedCandidates: Candidate[]; // Track assigned candidates
+  judge: Judge
+  assignedCandidates: Resume[]
 }
 
 const getStatusClass = (state: string) => {
     switch (state.toLowerCase()) {
     case 'pending':
-        return 'text-yellow-600 bg-yellow-100 px-2 py-1 rounded';
-    case 'completed':
-        return 'text-green-600 bg-green-100 px-2 py-1 rounded';
-    case 'in-progress':
-        return 'text-blue-600 bg-blue-100 px-2 py-1 rounded';
-    case 'rejected':
-        return 'text-red-600 bg-red-100 px-2 py-1 rounded';
+        return 'text-yellow-600 bg-yellow-100 px-2 py-1 rounded'
+    case 'finished':
+        return 'text-blue-600 bg-blue-100 px-2 py-1 rounded'
+    case 'approved':
+        return 'text-green-600 bg-green-100 px-2 py-1 rounded'
+    case 'archived':
+        return 'text-gray-600 bg-gray-100 px-2 py-1 rounded'
     default:
-        return 'text-gray-600 bg-gray-100 px-2 py-1 rounded';
+        return 'text-muted-foreground bg-muted px-2 py-1 rounded'
     }
-};
+}
 
-const AssignDuty: React.FC<AssignDutyProps> = ({ judge, assignedCandidates }) => {
-    const [candidates, setCandidates] = useState<Candidate[]>([]);
-    const [loading, setLoading] = useState<boolean>(true);
+export default function AssignDuty({ judge, assignedCandidates }: AssignDutyProps) {
+    const [candidates, setCandidates] = useState<Resume[]>([])
+    const [loading, setLoading] = useState<boolean>(true)
 
-    // Fetch the list of candidates for the judge from the API
     useEffect(() => {
         const fetchCandidates = async () => {
-            setLoading(true);
+            setLoading(true)
             try {
                 const response = await fetch(`${config.api_url}/judge/${judge.id}`, {
                     credentials: 'include'
-                });
-                const data = await response.json();
-                setCandidates(data); // Fetch initial candidates for the specified judge
+                })
+                const data = await response.json()
+                setCandidates(data)
             } catch (error) {
-                console.error('Error fetching candidates:', error);
+                console.error('Error fetching candidates:', error)
+                toast({
+                    title: "Error",
+                    description: "Failed to fetch candidates. Please try again.",
+                    variant: "destructive",
+                })
             } finally {
-                setLoading(false);
+                setLoading(false)
             }
-        };
+        }
 
-        fetchCandidates();
-    }, [judge.id]);
+        fetchCandidates()
+    }, [judge.id])
 
-    // Effect to update the candidates based on assignedCandidates
     useEffect(() => {
-        // Filter out candidates that are now assigned
         setCandidates((prevCandidates) => {
             return prevCandidates.filter(candidate =>
                 !assignedCandidates.some(assigned => assigned.id === candidate.id)
-            );
-        });
-    }, [assignedCandidates]);
+            )
+        })
+    }, [assignedCandidates])
 
-    if (loading) return <div>Loading candidates for {judge.name}...</div>;
+    const handleStatusChange = async (candidateId: number, newStatus: string) => {
+        try {
+            const response = await fetch(`${config.api_url}/candidate/${candidateId}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ state: newStatus }),
+                credentials: 'include'
+            })
+
+            if (!response.ok) {
+                throw new Error('Failed to update candidate status')
+            }
+
+            setCandidates(prevCandidates =>
+                prevCandidates.map(candidate =>
+                    candidate.id === candidateId
+                        ? { ...candidate, state: newStatus }
+                        : candidate
+                )
+            )
+
+            toast({
+                title: "Status Updated",
+                description: `Candidate status changed to ${newStatus}`,
+            })
+        } catch (error) {
+            console.error('Error updating candidate status:', error)
+            toast({
+                title: "Error",
+                description: "Failed to update candidate status. Please try again.",
+                variant: "destructive",
+            })
+        }
+    }
+
+    const columns: ColumnDef<Resume>[] = [
+        {
+            accessorKey: "email",
+            header: "Email",
+        },
+        {
+            accessorKey: "state",
+            header: "Status",
+            cell: ({ row }) => {
+                const candidate = row.original
+                const isFinished = candidate.state.toLowerCase() === 'finished'
+                return isFinished ? (
+                    <Select
+                        onValueChange={(value) => handleStatusChange(candidate.id, value)}
+                        defaultValue={candidate.state}
+                    >
+                        <SelectTrigger className={getStatusClass(candidate.state)}>
+                            <SelectValue>{candidate.state}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="approved">Approved</SelectItem>
+                            <SelectItem value="pending">Pending</SelectItem>
+                        </SelectContent>
+                    </Select>
+                ) : (
+                    <span className={getStatusClass(candidate.state)}>
+                        {candidate.state}
+                    </span>
+                )
+            },
+        },
+        {
+            accessorKey: "content",
+            header: "Email Content",
+            cell: ({ row }) => (
+                <div 
+                    className="max-h-40 overflow-y-auto"
+                    dangerouslySetInnerHTML={{ __html: row.original.content }}
+                />
+            ),
+        },
+    ]
+
+    const table = useReactTable({
+        data: candidates,
+        columns,
+        getCoreRowModel: getCoreRowModel(),
+    })
+
+    if (loading) return <div>Loading candidates for {judge.name}...</div>
 
     return (
         <div className="p-4 border rounded-md shadow-md bg-white mb-4">
@@ -76,32 +183,47 @@ const AssignDuty: React.FC<AssignDutyProps> = ({ judge, assignedCandidates }) =>
             {candidates.length === 0 ? (
                 <p>No candidates assigned to this judge.</p>
             ) : (
-                <table className="w-full table-auto">
-                    <thead>
-                        <tr className="bg-gray-100">
-                            <th className="py-2 px-4 text-left">Email Subject</th>
-                            <th className="py-2 px-4 text-left">Status</th>
-                            <th className="py-2 px-4 text-left">Email</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {candidates.map((candidate) => (
-                            <tr key={candidate.id} className="border-b">
-                                <td className="py-2 px-4">{candidate.subject}</td>
-                                <td className="py-2 px-4">
-                                    <span className={getStatusClass(candidate.state)}>
-                                        {candidate.state}
-                                    </span>
-                                </td>
-                                <td className="py-2 px-4">{candidate.email}</td>
-                            </tr>
+                <Table>
+                    <TableHeader>
+                        {table.getHeaderGroups().map((headerGroup) => (
+                            <TableRow key={headerGroup.id}>
+                                {headerGroup.headers.map((header) => (
+                                    <TableHead key={header.id}>
+                                        {header.isPlaceholder
+                                            ? null
+                                            : flexRender(
+                                                header.column.columnDef.header,
+                                                header.getContext()
+                                            )}
+                                    </TableHead>
+                                ))}
+                            </TableRow>
                         ))}
-                    </tbody>
-                </table>
+                    </TableHeader>
+                    <TableBody>
+                        {table.getRowModel().rows?.length ? (
+                            table.getRowModel().rows.map((row) => (
+                                <TableRow
+                                    key={row.id}
+                                    data-state={row.getIsSelected() && "selected"}
+                                >
+                                    {row.getVisibleCells().map((cell) => (
+                                        <TableCell key={cell.id}>
+                                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                        </TableCell>
+                                    ))}
+                                </TableRow>
+                            ))
+                        ) : (
+                            <TableRow>
+                                <TableCell colSpan={columns.length} className="h-24 text-center">
+                  No results.
+                                </TableCell>
+                            </TableRow>
+                        )}
+                    </TableBody>
+                </Table>
             )}
         </div>
-    );
-};
-
-export default AssignDuty;
-
+    )
+}
