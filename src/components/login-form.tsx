@@ -30,6 +30,10 @@ export const LoginForm = () => {
 
     const onSubmit = async (data: LoginFormValues) => {
         setIsLoading(true);
+        data = {
+            username: data.username.trim(),
+            password: data.password.trim(),
+        }
         try {
             const response = await fetch(`${config.api_url}/judge/login`, {
                 method: 'POST',
