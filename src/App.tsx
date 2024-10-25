@@ -16,7 +16,7 @@ const App = () => {
                     <Route path="/">
                         <Route index element={<LoginPage />} />
                         <Route path="resume" element={<FeedbackPage />} />
-                        <Route path="assign" element={<AssignPage />} />
+                        <Route path="admin" element={<AssignPage />} />
                     </Route>
                 </Routes>
             </BrowserRouter>
