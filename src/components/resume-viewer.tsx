@@ -100,15 +100,15 @@ const EmailContent: React.FC<EmailContentProps> = ({ content }) => {
 };
 
 // Interface for Email data
-interface Email {
-    id: number;
-    subject: string;
-    content: string;
-    pdfPath: string;
-    state: string;
-    candidateEmail: string;
-    judgeName: string | null;
-}
+// interface Email {
+//     id: number;
+//     subject: string;
+//     content: string;
+//     pdfPath: string;
+//     state: string;
+//     candidateEmail: string;
+//     judgeName: string | null;
+// }
 
 // Props for the EmailWithResumeViewer component
 interface EmailWithResumeViewerProps {
@@ -126,7 +126,6 @@ export const EmailWithResumeViewer: React.FC<EmailWithResumeViewerProps> = ({
     isError,
     error,
 }) => {
-    console.log(emailContent)
     return (
         <div className="flex flex-col space-y-6">
             {/* Resume Viewer */}
@@ -138,7 +137,6 @@ export const EmailWithResumeViewer: React.FC<EmailWithResumeViewerProps> = ({
                     error={error}
                 />
             </div>
-
             {/* Email Content */}
             <EmailContent content={emailContent} />
         </div>

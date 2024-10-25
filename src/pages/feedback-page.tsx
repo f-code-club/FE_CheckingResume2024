@@ -120,7 +120,8 @@ export function FeedbackPage() {
     useEffect(() => {
         if (historyData?.history) {
             historyData.history.forEach(entry => {
-                if (!entry.pdfData) {
+                
+                if (!entry.pdf) {
                     fetchPdfByResumeId(entry.id).then(pdfData => {
                         if (pdfData) {
                             queryClient.setQueryData<ResumeHistory>(['resume_history', selectedResumeIndex], old => ({
@@ -151,6 +152,7 @@ export function FeedbackPage() {
         verticalSwiping: false,
         adaptiveHeight: true,
     }
+    console.log("resumesData", resumesData);
     
     const memoizedSlider = useMemo(() => (
         <Slider {...settings} ref={sliderRef}>
@@ -217,22 +219,22 @@ export function FeedbackPage() {
         if (resumeIndex !== -1) {
             setSelectedResumeIndex(resumeIndex)
             sliderRef.current?.slickGoTo(resumeIndex)
-            if (historyEntry.pdfData) {
-                setSelectedResumePdf(historyEntry.pdfData)
+            if (historyEntry.pdf) {
+                setSelectedResumePdf(historyEntry.pdf)
             } else {
                 fetchPdfByResumeId(historyEntry.id).then(setSelectedResumePdf)
             }
         }
     }
 
-    if (isResumesLoading || isHistoryLoading) {
-        return (
-            <div className="flex items-center justify-center h-screen">
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Loading...
-            </div>
-        )
-    }
+    // if (isResumesLoading || isHistoryLoading) {
+    //     return (
+    //         <div className="flex items-center justify-center h-screen">
+    //             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+    //             Test
+    //         </div>
+    //     )
+    // }
 
     if (isResumesError || isHistoryError) {
         return (
