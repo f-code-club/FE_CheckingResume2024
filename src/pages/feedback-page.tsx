@@ -1,12 +1,12 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Separator } from '@/components/ui/separator'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ResumeViewer } from '@/components/resume-viewer'
+import { EmailWithResumeViewer } from '@/components/resume-viewer'
 import { FeedbackEditor } from '@/components/feedback-editor'
 import config from '@/config'
 import Slider from 'react-slick'
@@ -18,8 +18,20 @@ export interface ResumeData {
     content: string
 }
 
+interface HistoryEntry {
+    id: number
+    subject: string
+    content: string
+    createdAt: string,
+    pdf: string
+}
+
 interface AllResumes {
     resumes: ResumeData[]
+}
+
+interface ResumeHistory {
+    history: HistoryEntry[]
 }
 
 export function FeedbackPage() {
@@ -28,9 +40,11 @@ export function FeedbackPage() {
     const [selectedResumePdf, setSelectedResumePdf] = useState<string | null>(null)
     const [isPdfLoading, setIsPdfLoading] = useState(false)
     const [pdfError, setPdfError] = useState<string | null>(null)
+    const [activeTab, setActiveTab] = useState<'history' | 'feedback'>('history')
     const sliderRef = useRef<Slider>(null)
+    const queryClient = useQueryClient()
 
-    const { isLoading, isError, data, error } = useQuery<AllResumes, Error>({
+    const { isLoading: isResumesLoading, isError: isResumesError, data: resumesData, error: resumesError } = useQuery<AllResumes, Error>({
         queryKey: ['all_resumes'],
         queryFn: async () => {
             const response = await fetch(`${config.api_url}/resume/`, {
@@ -51,6 +65,26 @@ export function FeedbackPage() {
         staleTime: Infinity,
     })
 
+    const { isLoading: isHistoryLoading, isError: isHistoryError, data: historyData, error: historyError } = useQuery<ResumeHistory, Error>({
+        queryKey: ['resume_history', selectedResumeIndex],
+        queryFn: async () => {
+            if (!resumesData?.resumes[selectedResumeIndex]) {
+                throw new Error('No resume selected')
+            }
+            const response = await fetch(`${config.api_url}/resume/${resumesData.resumes[selectedResumeIndex].id}/history`, {
+                credentials: 'include',
+            })
+            if (!response.ok) {
+                const error = await response.json()
+                throw new Error(error.message)
+            }
+            const jsonResponse = await response.json()
+            return { history: jsonResponse }
+        },
+        enabled: !!resumesData?.resumes[selectedResumeIndex],
+        staleTime: 60000, // Refetch every minute
+    })
+
     const fetchPdfByResumeId = async (resumeId: number) => {
         setIsPdfLoading(true)
         setPdfError(null)
@@ -66,22 +100,38 @@ export function FeedbackPage() {
                 throw new Error(error)
             }
             const data = await response.text()
-            setSelectedResumePdf(data)
+            return data
         } catch (err) {
             console.error('Error fetching PDF:', err)
-            setSelectedResumePdf(null)
             setPdfError('Failed to load PDF. Please try again later.')
+            return null
         } finally {
             setIsPdfLoading(false)
         }
     }
 
     useEffect(() => {
-        if (data?.resumes && data.resumes.length > 0) {
-            const firstResumeId = data.resumes[0].id
-            fetchPdfByResumeId(firstResumeId)
+        if (resumesData?.resumes && resumesData.resumes.length > 0) {
+            const firstResumeId = resumesData.resumes[0].id
+            fetchPdfByResumeId(firstResumeId).then(setSelectedResumePdf)
         }
-    }, [data])
+    }, [resumesData])
+
+    useEffect(() => {
+        if (historyData?.history) {
+            historyData.history.forEach(entry => {
+                if (!entry.pdfData) {
+                    fetchPdfByResumeId(entry.id).then(pdfData => {
+                        if (pdfData) {
+                            queryClient.setQueryData<ResumeHistory>(['resume_history', selectedResumeIndex], old => ({
+                                history: old?.history.map(e => e.id === entry.id ? { ...e, pdfData } : e) ?? []
+                            }))
+                        }
+                    })
+                }
+            })
+        }
+    }, [historyData, queryClient, selectedResumeIndex])
 
     const settings = {
         dots: false,
@@ -92,21 +142,19 @@ export function FeedbackPage() {
         arrows: false,
         afterChange: (current: number) => {
             setSelectedResumeIndex(current)
-            if (data?.resumes) {
-                const currentResumeId = data.resumes[current].id
-                fetchPdfByResumeId(currentResumeId)
+            if (resumesData?.resumes) {
+                const currentResumeId = resumesData.resumes[current].id
+                fetchPdfByResumeId(currentResumeId).then(setSelectedResumePdf)
             }
         },
         vertical: false,
         verticalSwiping: false,
         adaptiveHeight: true,
-        
     }
-    
     
     const memoizedSlider = useMemo(() => (
         <Slider {...settings} ref={sliderRef}>
-            {data?.resumes.map((resume, index) => (
+            {resumesData?.resumes.map((resume, index) => (
                 <div key={resume.id} className="p-4">
                     <Card className="w-full max-w-3xl mx-auto">
                         <CardHeader>
@@ -115,40 +163,25 @@ export function FeedbackPage() {
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <div className="h-[60vh]">
-                                <ResumeViewer
+                            <div className="h-[80vh]">
+                                <EmailWithResumeViewer
                                     isPending={isPdfLoading && selectedResumeIndex === index}
                                     isError={!!pdfError && selectedResumeIndex === index}
-                                    data={
+                                    resumeData={
                                         selectedResumeIndex === index && selectedResumePdf
                                             ? base64_to_pdf_url(selectedResumePdf)
                                             : null
-                                       
                                     }
+                                    emailContent={resume.content}
                                     error={selectedResumeIndex === index ? pdfError : null}
                                 />
-                                
-                            </div>
-                            <Separator />
-                            <div>
-                                <h3 className="text-lg font-semibold mb-2">Mail Content</h3>
-                                <ScrollArea className="h-[30vh]">
-                                    <div
-                                        className="text-sm text-muted-foreground"
-                                        dangerouslySetInnerHTML={{ __html: resume.content }}
-                                    />
-                                </ScrollArea>
                             </div>
                         </CardContent>
                     </Card>
                 </div>
             ))}
         </Slider>
-    ), [data, selectedResumeIndex, selectedResumePdf, isPdfLoading, pdfError])
-
-
-
-   
+    ), [resumesData, selectedResumeIndex, selectedResumePdf, isPdfLoading, pdfError])
 
     const handleNext = () => {
         sliderRef.current?.slickNext()
@@ -179,7 +212,20 @@ export function FeedbackPage() {
         window.addEventListener('mouseup', onMouseUp)
     }
 
-    if (isLoading) {
+    const handleSelectHistoryEntry = (historyEntry: HistoryEntry) => {
+        const resumeIndex = resumesData?.resumes.findIndex(resume => resume.id === historyEntry.id) ?? -1
+        if (resumeIndex !== -1) {
+            setSelectedResumeIndex(resumeIndex)
+            sliderRef.current?.slickGoTo(resumeIndex)
+            if (historyEntry.pdfData) {
+                setSelectedResumePdf(historyEntry.pdfData)
+            } else {
+                fetchPdfByResumeId(historyEntry.id).then(setSelectedResumePdf)
+            }
+        }
+    }
+
+    if (isResumesLoading || isHistoryLoading) {
         return (
             <div className="flex items-center justify-center h-screen">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -188,10 +234,10 @@ export function FeedbackPage() {
         )
     }
 
-    if (isError) {
+    if (isResumesError || isHistoryError) {
         return (
             <div className="flex items-center justify-center h-screen text-red-500">
-                Error: {error.message}
+                Error: {resumesError?.message || historyError?.message}
             </div>
         )
     }
@@ -227,7 +273,6 @@ export function FeedbackPage() {
                 </div>
             </div>
             <AnimatePresence>
-
                 <motion.div
                     initial={{ x: '100%' }}
                     animate={{ x: 0 }}
@@ -246,15 +291,38 @@ export function FeedbackPage() {
                     />
                     <Card className="h-full flex-grow flex flex-col overflow-hidden">
                         <CardContent className="flex-grow p-4 overflow-hidden">
-                            <div className="h-full overflow-y-auto">
-                                {data?.resumes && data.resumes.length > 0 ? (
-                                    <FeedbackEditor resume_id={data.resumes[selectedResumeIndex].id} />
-                                ) : (
-                                    <div className="flex items-center justify-center h-full text-gray-500">
-                                        No resume selected
-                                    </div>
-                                )}
-                            </div>
+                            <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'history' | 'feedback')} className="h-full flex flex-col">
+                                <TabsList className="grid w-full grid-cols-2">
+                                    <TabsTrigger value="history">History</TabsTrigger>
+                                    <TabsTrigger value="feedback">Feedback</TabsTrigger>
+                                </TabsList>
+                                <TabsContent value="history" className="flex-grow overflow-hidden">
+                                    <ScrollArea className="h-full">
+                                        {historyData?.history.map((entry) => (
+                                            <div key={entry.id} className="mb-4 cursor-pointer" onClick={() => handleSelectHistoryEntry(entry)}>
+                                                <EmailWithResumeViewer
+                                                    isPending={false}
+                                                    isError={false}
+                                                    resumeData={entry.pdfData ? base64_to_pdf_url(entry.pdfData) : null}
+                                                    emailContent={entry.content}
+                                                    error={null}
+                                                    compact={true}
+                                                />
+                                                <p className="text-sm text-gray-500 mt-1">{new Date(entry.createdAt).toLocaleString()}</p>
+                                            </div>
+                                        ))}
+                                    </ScrollArea>
+                                </TabsContent>
+                                <TabsContent value="feedback" className="flex-grow overflow-hidden">
+                                    {resumesData?.resumes && resumesData.resumes.length > 0 ? (
+                                        <FeedbackEditor resume_id={resumesData.resumes[selectedResumeIndex].id} />
+                                    ) : (
+                                        <div className="flex items-center justify-center h-full text-gray-500">
+                                            No resume selected
+                                        </div>
+                                    )}
+                                </TabsContent>
+                            </Tabs>
                         </CardContent>
                     </Card>
                 </motion.div>
