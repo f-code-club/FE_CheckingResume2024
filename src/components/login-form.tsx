@@ -30,7 +30,10 @@ export const LoginForm = () => {
 
     const onSubmit = async (data: LoginFormValues) => {
         setIsLoading(true);
-
+        data = {
+            username: data.username.trim(),
+            password: data.password.trim(),
+        }
         try {
             const response = await fetch(`${config.api_url}/judge/login`, {
                 method: 'POST',
@@ -46,7 +49,7 @@ export const LoginForm = () => {
                     'An error occurred during login. Please try again.',
                 );
             }
-            window.location.replace("/resume");
+            data.username === "admin" ? window.location.replace("/admin") : window.location.replace("/resume");
         } catch (error) {
             toast({
                 title: 'Login error',
