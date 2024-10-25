@@ -310,7 +310,6 @@ export function FeedbackPage() {
                                                     error={null}
                                                     compact={true}
                                                 />
-                                                <p className="text-sm text-gray-500 mt-1">{new Date(entry.createdAt).toLocaleString()}</p>
                                             </div>
                                         ))}
                                     </ScrollArea>
