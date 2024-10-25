@@ -24,20 +24,20 @@ import {
 import { toast } from "@/hooks/use-toast"
 
 export interface Resume {
-  id: number
-  content: string
-  state: string
-  email: string
+    id: number
+    content: string
+    state: string
+    email: string
 }
 
 export interface Judge {
-  id: number
-  name: string
+    id: number
+    name: string
 }
 
 interface AssignDutyProps {
-  judge: Judge
-  assignedCandidates: Resume[]
+    judge: Judge
+    assignedResumes: Resume[]
 }
 
 const getStatusClass = (state: string) => {
@@ -55,24 +55,24 @@ const getStatusClass = (state: string) => {
     }
 }
 
-export default function AssignDuty({ judge, assignedCandidates }: AssignDutyProps) {
-    const [candidates, setCandidates] = useState<Resume[]>([])
+export default function AssignDuty({ judge, assignedResumes }: AssignDutyProps) {
+    const [resumes, setResumes] = useState<Resume[]>([])
     const [loading, setLoading] = useState<boolean>(true)
 
     useEffect(() => {
-        const fetchCandidates = async () => {
+        const fetchResumes = async () => {
             setLoading(true)
             try {
                 const response = await fetch(`${config.api_url}/judge/${judge.id}`, {
                     credentials: 'include'
                 })
                 const data = await response.json()
-                setCandidates(data)
+                setResumes(data)
             } catch (error) {
-                console.error('Error fetching candidates:', error)
+                console.error("Error fetching judge's resumes:", error)
                 toast({
                     title: "Error",
-                    description: "Failed to fetch candidates. Please try again.",
+                    description: "Failed to fetch resumes. Please try again.",
                     variant: "destructive",
                 })
             } finally {
@@ -80,47 +80,66 @@ export default function AssignDuty({ judge, assignedCandidates }: AssignDutyProp
             }
         }
 
-        fetchCandidates()
+        fetchResumes()
     }, [judge.id])
 
     useEffect(() => {
-        setCandidates((prevCandidates) => {
-            return prevCandidates.filter(candidate =>
-                !assignedCandidates.some(assigned => assigned.id === candidate.id)
+        setResumes((prevResumes) => {
+            return prevResumes.filter(resume =>
+                !assignedResumes.some(assigned => assigned.id === resume.id)
             )
         })
-    }, [assignedCandidates])
+    }, [assignedResumes])
 
-    const handleStatusChange = async (candidateId: number, newStatus: string) => {
+    const handleStatusChange = async (resumeId: number, newStatus: string) => {
         try {
-            const response = await fetch(`${config.api_url}/candidate/${candidateId}`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ state: newStatus }),
-                credentials: 'include'
-            })
+            switch (newStatus) {
+            case 'approved' : {
+                const response = await fetch(`${config.api_url}/resume/approve`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ resumeId }),
+                    credentials: 'include'
+                })
 
-            if (!response.ok) {
-                throw new Error('Failed to update candidate status')
+                if (!response.ok) {
+                    throw new Error('Failed to update resume status')
+                }
+                break;
+            }
+            case 'pending': {
+                const response = await fetch(`${config.api_url}/resume/reject`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ resumeId }),
+                    credentials: 'include'
+                })
+
+                if (!response.ok) {
+                    throw new Error('Failed to update resume status')
+                }
+                break;
+            }
+            default:
+                throw new Error('Failed to update resume status')
             }
 
-            setCandidates(prevCandidates =>
-                prevCandidates.map(candidate =>
-                    candidate.id === candidateId
-                        ? { ...candidate, state: newStatus }
-                        : candidate
+            setResumes(prevResumes =>
+                prevResumes.map(resume =>
+                    resume.id === resumeId
+                        ? { ...resume, state: newStatus }
+                        : resume
                 )
             )
 
             toast({
                 title: "Status Updated",
-                description: `Candidate status changed to ${newStatus}`,
+                description: `Resume status changed to ${newStatus}`,
             })
         } catch (error) {
-            console.error('Error updating candidate status:', error)
             toast({
                 title: "Error",
-                description: "Failed to update candidate status. Please try again.",
+                description: "Failed to update resume status. Please try again.",
                 variant: "destructive",
             })
         }
@@ -135,15 +154,15 @@ export default function AssignDuty({ judge, assignedCandidates }: AssignDutyProp
             accessorKey: "state",
             header: "Status",
             cell: ({ row }) => {
-                const candidate = row.original
-                const isFinished = candidate.state.toLowerCase() === 'finished'
+                const resume = row.original
+                const isFinished = resume.state.toLowerCase() === 'finished'
                 return isFinished ? (
                     <Select
-                        onValueChange={(value) => handleStatusChange(candidate.id, value)}
-                        defaultValue={candidate.state}
+                        onValueChange={(value) => handleStatusChange(resume.id, value)}
+                        defaultValue={resume.state}
                     >
-                        <SelectTrigger className={getStatusClass(candidate.state)}>
-                            <SelectValue>{candidate.state}</SelectValue>
+                        <SelectTrigger className={getStatusClass(resume.state)}>
+                            <SelectValue>{resume.state}</SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="approved">Approved</SelectItem>
@@ -151,8 +170,8 @@ export default function AssignDuty({ judge, assignedCandidates }: AssignDutyProp
                         </SelectContent>
                     </Select>
                 ) : (
-                    <span className={getStatusClass(candidate.state)}>
-                        {candidate.state}
+                    <span className={getStatusClass(resume.state)}>
+                        {resume.state}
                     </span>
                 )
             },
@@ -170,18 +189,18 @@ export default function AssignDuty({ judge, assignedCandidates }: AssignDutyProp
     ]
 
     const table = useReactTable({
-        data: candidates,
+        data: resumes,
         columns,
         getCoreRowModel: getCoreRowModel(),
     })
 
-    if (loading) return <div>Loading candidates for {judge.name}...</div>
+    if (loading) return <div>Loading resumes for {judge.name}...</div>
 
     return (
         <div className="p-4 border rounded-md shadow-md bg-white mb-4">
             <h2 className="text-xl font-semibold mb-2">Judge: {judge.name}</h2>
-            {candidates.length === 0 ? (
-                <p>No candidates assigned to this judge.</p>
+            {resumes.length === 0 ? (
+                <p>No resumes assigned to this judge.</p>
             ) : (
                 <Table>
                     <TableHeader>
