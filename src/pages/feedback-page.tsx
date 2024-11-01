@@ -163,11 +163,15 @@ export function FeedbackPage() {
                             <CardTitle className="flex items-center justify-between">
                                 <span className="text-2xl font-bold text-primary">{resume.subject}</span>
                             </CardTitle>
+                            <div className='flex justify-between'>
+                                <span>Date: {new Date(resume.createdAt).toLocaleString()}</span>
+                                <span className=''>{index + 1}</span>
+                            </div>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="h-[80vh]">
-                                <span>Page {index + 1}</span>
-                                <EmailWithResumeViewer
+                                
+                                <EmailWithResumeViewer 
                                     isPending={isPdfLoading && selectedResumeIndex === index}
                                     isError={!!pdfError && selectedResumeIndex === index}
                                     resumeData={
