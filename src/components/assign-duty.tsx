@@ -22,6 +22,7 @@ import {
     useReactTable,
 } from "@tanstack/react-table"
 import { toast } from "@/hooks/use-toast"
+import { EyeOpenIcon } from "@radix-ui/react-icons"
 
 export interface Resume {
     id: number
@@ -191,7 +192,7 @@ export default function AssignDuty({ judge, assignedResumes }: AssignDutyProps) 
             header: "Actions",
             cell: ({ row }) => (
                 <button
-                    className="text-blue-600"
+                    className="text-gray-500 hover:text-gray-800"
                     onClick={() => {
                         const resume = row.original
                         console.log(resume);
@@ -199,7 +200,7 @@ export default function AssignDuty({ judge, assignedResumes }: AssignDutyProps) 
                         // To do: Implement feedback modal
                     }}
                 >
-                    View Feedback
+                    <EyeOpenIcon width={20} height={20}/>
                 </button>
             ),
         }
