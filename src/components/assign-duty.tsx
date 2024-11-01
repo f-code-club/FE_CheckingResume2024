@@ -198,7 +198,10 @@ export default function AssignDuty({ judge, assignedResumes }: AssignDutyProps) 
 
     return (
         <div className="p-4 border rounded-md shadow-md bg-white mb-4">
-            <h2 className="text-xl font-semibold mb-2">Judge: {judge.name}</h2>
+            <div className="flex justify-between">
+                <h2 className="text-xl font-semibold mb-2">Judge: {judge.name}</h2>
+                <h2 className="text-l font-semibold mb-2 text-[#706e6e]">Total: {resumes.length}</h2>
+            </div>
             {resumes.length === 0 ? (
                 <p>No resumes assigned to this judge.</p>
             ) : (
