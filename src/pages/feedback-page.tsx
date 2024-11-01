@@ -166,6 +166,7 @@ export function FeedbackPage() {
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="h-[80vh]">
+                                <span>Page {index + 1}</span>
                                 <EmailWithResumeViewer
                                     isPending={isPdfLoading && selectedResumeIndex === index}
                                     isError={!!pdfError && selectedResumeIndex === index}
