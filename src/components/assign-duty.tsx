@@ -186,6 +186,23 @@ export default function AssignDuty({ judge, assignedResumes }: AssignDutyProps) 
                 />
             ),
         },
+        {
+            accessorKey: "actions",
+            header: "Actions",
+            cell: ({ row }) => (
+                <button
+                    className="text-blue-600"
+                    onClick={() => {
+                        const resume = row.original
+                        console.log(resume);
+                        
+                        // To do: Implement feedback modal
+                    }}
+                >
+                    View Feedback
+                </button>
+            ),
+        }
     ]
 
     const table = useReactTable({
@@ -193,7 +210,8 @@ export default function AssignDuty({ judge, assignedResumes }: AssignDutyProps) 
         columns,
         getCoreRowModel: getCoreRowModel(),
     })
-
+    console.log("test log",resumes);
+    
     if (loading) return <div>Loading resumes for {judge.name}...</div>
 
     return (
