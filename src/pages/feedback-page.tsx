@@ -55,7 +55,6 @@ export function FeedbackPage() {
                 throw new Error(error.message)
             }
             const jsonResponse = await response.json()
-            console.log("my data",jsonResponse);
             
             const resumes: ResumeData[] = jsonResponse.map((resume: any) => ({
                 id: resume.id,
