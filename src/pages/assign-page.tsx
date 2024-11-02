@@ -153,7 +153,6 @@ export const AssignPage: React.FC = () => {
                                     ))}
                                 </select>
                             </div>
-
                             {selectedJudge && (
                                 <AssignDuty
                                     judge={selectedJudge}

@@ -11,7 +11,7 @@ import { FeedbackEditor } from '@/components/feedback-editor'
 import config from '@/config'
 import Slider from 'react-slick'
 import { base64_to_pdf_url } from '@/lib/utils'
-
+import { formatDate } from '@/lib/utils'
 export interface ResumeData {
     id: number
     subject: string
@@ -55,10 +55,12 @@ export function FeedbackPage() {
                 throw new Error(error.message)
             }
             const jsonResponse = await response.json()
+            
             const resumes: ResumeData[] = jsonResponse.map((resume: any) => ({
                 id: resume.id,
                 subject: resume.subject,
                 content: resume.content,
+                createdAt: formatDate(new Date(resume.createdAt))
             }))
             return { resumes }
         },
