@@ -23,6 +23,8 @@ import {
 } from "@tanstack/react-table"
 import { toast } from "@/hooks/use-toast"
 import { EyeOpenIcon } from "@radix-ui/react-icons"
+import FeedbackModal from './feedback-modal'
+import { set } from 'react-hook-form'
 
 export interface Resume {
     id: number
@@ -59,7 +61,8 @@ const getStatusClass = (state: string) => {
 export default function AssignDuty({ judge, assignedResumes }: AssignDutyProps) {
     const [resumes, setResumes] = useState<Resume[]>([])
     const [loading, setLoading] = useState<boolean>(true)
-
+    const [selectedResume, setSelectedResume] = useState<Resume | null>(null)
+    const [isOpen, setIsOpen] = useState<boolean>(false)
     useEffect(() => {
         const fetchResumes = async () => {
             setLoading(true)
@@ -195,9 +198,8 @@ export default function AssignDuty({ judge, assignedResumes }: AssignDutyProps) 
                     className="text-gray-500 hover:text-gray-800"
                     onClick={() => {
                         const resume = row.original
-                        console.log(resume);
-                        
-                        // To do: Implement feedback modal
+                        setSelectedResume(resume);
+                        setIsOpen(true);
                     }}
                 >
                     <EyeOpenIcon width={20} height={20}/>
@@ -205,66 +207,77 @@ export default function AssignDuty({ judge, assignedResumes }: AssignDutyProps) 
             ),
         }
     ]
-
+    
     const table = useReactTable({
         data: resumes,
         columns,
         getCoreRowModel: getCoreRowModel(),
     })
-    console.log("test log",resumes);
     
     if (loading) return <div>Loading resumes for {judge.name}...</div>
 
     return (
-        <div className="p-4 border rounded-md shadow-md bg-white mb-4">
-            <div className="flex justify-between">
-                <h2 className="text-xl font-semibold mb-2">Judge: {judge.name}</h2>
-                <h2 className="text-l font-semibold mb-2 text-[#706e6e]">Total: {resumes.length}</h2>
-            </div>
-            {resumes.length === 0 ? (
-                <p>No resumes assigned to this judge.</p>
-            ) : (
-                <Table>
-                    <TableHeader>
-                        {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow key={headerGroup.id}>
-                                {headerGroup.headers.map((header) => (
-                                    <TableHead key={header.id}>
-                                        {header.isPlaceholder
-                                            ? null
-                                            : flexRender(
-                                                header.column.columnDef.header,
-                                                header.getContext()
-                                            )}
-                                    </TableHead>
-                                ))}
-                            </TableRow>
-                        ))}
-                    </TableHeader>
-                    <TableBody>
-                        {table.getRowModel().rows?.length ? (
-                            table.getRowModel().rows.map((row) => (
-                                <TableRow
-                                    key={row.id}
-                                    data-state={row.getIsSelected() && "selected"}
-                                >
-                                    {row.getVisibleCells().map((cell) => (
-                                        <TableCell key={cell.id}>
-                                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                        </TableCell>
+        <div>
+            {/* Main content wrapper */}
+            <div className={`p-4 border rounded-md shadow-md bg-white mb-4 ${isOpen ? 'filter blur-sm' : ''}`}>
+                <div className="flex justify-between">
+                    <h2 className="text-xl font-semibold mb-2">Judge: {judge.name}</h2>
+                    <h2 className="text-lg font-semibold mb-2 text-gray-600">Total: {resumes.length}</h2>
+                </div>
+                {resumes.length === 0 ? (
+                    <p>No resumes assigned to this judge.</p>
+                ) : (
+                    <Table>
+                        <TableHeader>
+                            {table.getHeaderGroups().map((headerGroup) => (
+                                <TableRow key={headerGroup.id}>
+                                    {headerGroup.headers.map((header) => (
+                                        <TableHead key={header.id}>
+                                            {header.isPlaceholder
+                                                ? null
+                                                : flexRender(
+                                                    header.column.columnDef.header,
+                                                    header.getContext()
+                                                )}
+                                        </TableHead>
                                     ))}
                                 </TableRow>
-                            ))
-                        ) : (
-                            <TableRow>
-                                <TableCell colSpan={columns.length} className="h-24 text-center">
-                  No results.
-                                </TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
+                            ))}
+                        </TableHeader>
+                        <TableBody>
+                            {table.getRowModel().rows?.length ? (
+                                table.getRowModel().rows.map((row) => (
+                                    <TableRow
+                                        key={row.id}
+                                        data-state={row.getIsSelected() && "selected"}
+                                    >
+                                        {row.getVisibleCells().map((cell) => (
+                                            <TableCell key={cell.id}>
+                                                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                            </TableCell>
+                                        ))}
+                                    </TableRow>
+                                ))
+                            ) : (
+                                <TableRow>
+                                    <TableCell colSpan={columns.length} className="h-24 text-center">
+                                        No results.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                )}
+            </div>
+
+            {selectedResume && (
+                <FeedbackModal
+                    selectedResume={selectedResume}
+                    isOpen={isOpen}
+                    onClose={() => setIsOpen(false)}
+                    className="fixed inset-0 flex items-center justify-center z-50"
+                />
             )}
         </div>
-    )
+    );
 }
