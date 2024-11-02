@@ -31,6 +31,8 @@ export interface Resume {
     content: string
     state: string
     email: string
+    score: number,
+    feedback: string
 }
 
 export interface Judge {
@@ -195,9 +197,17 @@ export default function AssignDuty({ judge, assignedResumes }: AssignDutyProps) 
             header: "Actions",
             cell: ({ row }) => (
                 <button
-                    className="text-gray-500 hover:text-gray-800"
+                    className={`${row.original.state === 'pending' ? "text-gray-300 cursor-default" : "text-gray-500 hover:text-gray-800" }`}
                     onClick={() => {
                         const resume = row.original
+                        if (resume.state === 'pending') {
+                            toast({
+                                title: "Error",
+                                description: "Cannot view feedback for pending resumes.",
+                                variant: "destructive",
+                            })
+                            return
+                        }
                         setSelectedResume(resume);
                         setIsOpen(true);
                     }}
