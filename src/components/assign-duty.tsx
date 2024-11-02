@@ -31,6 +31,8 @@ export interface Resume {
     content: string
     state: string
     email: string
+    score: number,
+    feedback: string
 }
 
 export interface Judge {
