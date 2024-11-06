@@ -1,0 +1,27 @@
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+name: Build and Deploy CheckResume FE
+
+env:
+  DOCKER_IMAGE_NAME: fcode-checkresume-fe
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    env:
+      
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Build Docker Image
+        run: docker compose -f "docker-compose.yaml" build
+
+      - name: Clean Container, Image And Prepare For Deploy
+        run: docker compose -f "docker-compose.yaml" -p "${{ env.DOCKER_IMAGE_NAME }}" down --rmi all -v
+
+      - name: Deploy FE
+        run: docker compose -f "docker-compose.yaml" -p "${{ env.DOCKER_IMAGE_NAME }}" up -d
