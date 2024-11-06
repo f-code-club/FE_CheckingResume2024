@@ -1,4 +1,4 @@
-FROM oven/bun:debian AS base
+FROM oven/bun:debian AS builder
 WORKDIR /app
 
 COPY . .
@@ -10,10 +10,13 @@ RUN apt-get update -y && apt-get upgrade -y \
     libpango1.0-dev \
     libjpeg-dev \
     libgif-dev \
-    librsvg2-dev 
+    librsvg2-dev
 
-RUN bun install
+RUN bun install && bun build
 
-EXPOSE 3000
-CMD ["bun", "run", "dev"]
+FROM nginx:alpine
+COPY --from=builder /app/build /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/nginx.conf
 
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]

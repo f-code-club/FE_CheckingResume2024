@@ -1,0 +1,13 @@
+---
+services:
+  resume_frontend:
+    build: .
+    ports:
+      - "80:80"
+    networks: 
+      - checkresume-network
+    restart: unless-stopped
+
+networks:
+  checkresume-network:
+    driver: external
