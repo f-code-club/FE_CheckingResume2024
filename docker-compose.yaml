@@ -12,4 +12,4 @@ services:
 
 networks:
   checkresume-network:
-    driver: external
+    external: true
