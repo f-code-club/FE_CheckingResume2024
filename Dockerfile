@@ -1,7 +1,9 @@
-FROM oven/bun:debian AS builder
+FROM oven/bun:debian AS base
 WORKDIR /app
 
 COPY . .
+
+FROM base AS install
 
 RUN apt-get update -y && apt-get upgrade -y \
     && apt-get install -y \
@@ -11,6 +13,8 @@ RUN apt-get update -y && apt-get upgrade -y \
     libjpeg-dev \
     libgif-dev \
     librsvg2-dev
+
+FROM install as builder
 
 RUN bun install && bun build ./src/main.tsx --outdir ./build 
 
