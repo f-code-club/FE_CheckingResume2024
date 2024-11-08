@@ -12,6 +12,7 @@ import config from '@/config'
 import Slider from 'react-slick'
 import { base64_to_pdf_url } from '@/lib/utils'
 import { formatDate } from '@/lib/utils'
+import { toast } from '@/hooks/use-toast'
 export interface ResumeData {
     id: number
     subject: string
@@ -154,7 +155,6 @@ export function FeedbackPage() {
         verticalSwiping: false,
         adaptiveHeight: true,
     }
-    console.log("resumesData", resumesData);
     
     const memoizedSlider = useMemo(() => (
         <Slider {...settings} ref={sliderRef}>
@@ -193,7 +193,11 @@ export function FeedbackPage() {
     ), [resumesData, selectedResumeIndex, selectedResumePdf, isPdfLoading, pdfError])
 
     const handleNext = () => {
-        sliderRef.current?.slickNext()
+        if (sliderRef.current) {
+            sliderRef.current.slickNext()
+        }
+        
+        
     }
 
     const handlePrevious = () => {
@@ -261,22 +265,26 @@ export function FeedbackPage() {
                         </h1>
                     </header>
                     <main className="flex-grow overflow-hidden relative">
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="absolute left-0 top-1/2 transform -translate-y-1/2 z-10"
-                            onClick={handlePrevious}
-                        >
-                            <ChevronLeft className="h-8 w-8" />
-                        </Button>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="absolute right-0 top-1/2 transform -translate-y-1/2 z-10"
-                            onClick={handleNext}
-                        >
-                            <ChevronRight className="h-8 w-8" />
-                        </Button>
+                        {resumesData?.resumes && resumesData.resumes.length > 0 && (
+                            <>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="absolute left-0 top-1/2 transform -translate-y-1/2 z-10"
+                                    onClick={handlePrevious}
+                                >
+                                    <ChevronLeft className="h-8 w-8" />
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="absolute right-0 top-1/2 transform -translate-y-1/2 z-10"
+                                    onClick={handleNext}
+                                >
+                                    <ChevronRight className="h-8 w-8" />
+                                </Button>
+                            </>
+                        )}
                         {memoizedSlider}
                     </main>
                 </div>

@@ -4,6 +4,7 @@ import { EmailWithResumeViewer } from './resume-viewer'; // Adjust the import pa
 import { base64_to_pdf_url } from '@/lib/utils'; // Adjust the import path as needed
 import { ChevronDown, ChevronUp, User } from 'lucide-react';
 import config from '@/config';
+import { set } from 'react-hook-form';
 
 interface Email {
     id: number;
@@ -103,7 +104,6 @@ const EmailList: React.FC<EmailListProps> = ({
     const [isPending, setIsPending] = useState<boolean>(false);
     const [isError, setIsError] = useState<boolean>(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
     useEffect(() => {
         const fetchJudges = async () => {
             try {
@@ -119,10 +119,8 @@ const EmailList: React.FC<EmailListProps> = ({
         fetchJudges();
     }, []);
 
-    useEffect(() => {
-        setEmails(initialEmails);
-    }, [initialEmails]);
 
+    
     const fetchResumeData = async (emailId: number) => {
         setIsPending(true);
         setIsError(false);
@@ -145,10 +143,18 @@ const EmailList: React.FC<EmailListProps> = ({
             setIsPending(false);
         }
     };
-
+    console.log(emails);
+    
     const handleAssignJudge = async (emailId: number, judgeId: number) => {
-        await onAssignJudge(emailId, judgeId);
-        setEmails(prevEmails => prevEmails.filter(email => email.id !== emailId));
+        try {
+            await onAssignJudge(emailId, judgeId);
+            setEmails(prevEmails => {
+                const updatedEmails = prevEmails.filter(email => email.id !== emailId);
+                return updatedEmails;
+            });
+        } catch (error) {
+            console.error("Error assigning judge:", error);
+        }
     };
 
     const handleToggleViewer = (emailId: number) => {
