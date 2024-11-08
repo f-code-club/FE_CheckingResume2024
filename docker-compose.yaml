@@ -1,11 +1,10 @@
 ---
 services:
   resume_frontend:
+    container_name: resume_frontend
     build: .
     ports:
-      - "12694:80"
-    environment:
-      - REACT_APP_API_URL=https://api-checkresume.f-code.tech
+      - "12694:5173"
     networks: 
       - checkresume-network
     restart: unless-stopped
