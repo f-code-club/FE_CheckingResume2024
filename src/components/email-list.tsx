@@ -92,12 +92,14 @@ const EmailItem: React.FC<{
 );
 
 const EmailList: React.FC<EmailListProps> = ({
-    initialEmails = [],
+    initialEmails,
     onSelectEmail,
     selectedEmailId,
     onAssignJudge,
 }) => {
-    const [emails, setEmails] = useState<Email[]>(initialEmails);
+    const [emails, setEmails] = useState<Email[]>([]);
+    
+    
     const [judges, setJudges] = useState<Judge[]>([]);
     const [viewerOpenMap, setViewerOpenMap] = useState<{ [key: number]: boolean }>({});
     const [selectedResumeData, setSelectedResumeData] = useState<string | null>(null);
@@ -117,10 +119,15 @@ const EmailList: React.FC<EmailListProps> = ({
             }
         };
         fetchJudges();
+        
     }, []);
-
-
+    console.log(initialEmails);
     
+    useEffect(() => {
+        if (emails.length === 0 && initialEmails.length > 0) {
+            setEmails(initialEmails);
+        }
+    }, [initialEmails, emails.length]);
     const fetchResumeData = async (emailId: number) => {
         setIsPending(true);
         setIsError(false);
