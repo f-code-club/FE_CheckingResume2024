@@ -12,7 +12,7 @@ RUN apt-get update -y && apt-get upgrade -y \
     libgif-dev \
     librsvg2-dev
 
-RUN bun install && bun build ./src/main.tsx
+RUN bun install && bun build ./src/main.tsx ./build 
 
 FROM nginx:alpine
 COPY --from=builder /app/build /usr/share/nginx/html
