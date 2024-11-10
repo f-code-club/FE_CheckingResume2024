@@ -49,7 +49,6 @@ export const FeedbackEditor: React.FC<FeedbackEditorProps> = ({ resume_id })  =>
 
             toast({ description: 'Feedback sent successfully!' })
             setFeedback('')
-            setGuideVisible(true)
         } catch (error) {
             toast({
                 title: 'Error sending feedback',
