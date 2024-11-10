@@ -122,12 +122,14 @@ export const AssignPage: React.FC = () => {
 
                     <div className="flex justify-between items-center w-full h-5/6">
                         <div className="w-1/2 h-full overflow-y-auto">
-                            <EmailList
+                            {filteredEmails.length > 0 ? (<EmailList
                                 initialEmails={filteredEmails}
                                 onSelectEmail={setSelectedEmail}
                                 selectedEmailId={selectedEmail?.id || null}
                                 onAssignJudge={handleAssignJudge}
-                            />
+                            />) : (<div className='text-center py-[50%] text-xl  text-gray-400'>
+                                <h1>No Résumé Received</h1>
+                            </div>)}
                         </div>
 
                         <div className="w-1/2 h-full overflow-y-auto p-4">

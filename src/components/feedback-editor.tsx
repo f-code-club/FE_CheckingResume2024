@@ -25,8 +25,6 @@ export const FeedbackEditor: React.FC<FeedbackEditorProps> = ({ resume_id })  =>
     const { toast } = useToast()
     const [score, setScore] = useState(0);
     const [feedback, setFeedback] = useState('');
-    const [guideVisible, setGuideVisible] = useLocalStorage('guideVisible', true);
-
     const sendFeedback = async () => {
         try {
             if (resume_id === undefined) {
@@ -95,21 +93,6 @@ export const FeedbackEditor: React.FC<FeedbackEditorProps> = ({ resume_id })  =>
                     </TooltipProvider>
                 </CardHeader>
                 <CardContent className="p-4">
-                    {guideVisible && (
-                        <motion.div
-                            initial={{ opacity: 0, y: -10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -10 }}
-                            className="mb-4 bg-gray-50 p-3 rounded-md text-sm text-gray-600 flex items-center justify-between"
-                        >
-                            <p>
-                                <strong>Tip:</strong> <strong>RIGHT CLICK</strong> to open format options.
-                            </p>
-                            <Button variant="ghost" size="sm" onClick={() => setGuideVisible(false)} className="text-gray-500 hover:text-gray-700">
-                                Dismiss
-                            </Button>
-                        </motion.div>
-                    )}
                     <div className="border border-gray-200 rounded-md">
                         <MinimalTiptapEditor
                             value={feedback}
@@ -130,7 +113,7 @@ export const FeedbackEditor: React.FC<FeedbackEditorProps> = ({ resume_id })  =>
                             id="score"
                             placeholder="Enter score"
                             value={score}
-                            onChange={e => setScore(Number(e.target.value))}
+                            onChange={e => setScore(Number(e.target.value) > 100 ? 100 : Number(e.target.value))}
                             className="pr-16"
                             min={0}
                             max={100}
