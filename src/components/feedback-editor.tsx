@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react'
-import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { CardContent, CardHeader } from '@/components/ui/card'
 import { Send, Info } from 'lucide-react'
@@ -8,7 +7,6 @@ import { useToast } from '@/hooks/use-toast'
 import MinimalTiptapEditor from './minimal-tiptap/minimal-tiptap'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import config from '@/config'
-import { useLocalStorage } from '@/hooks/use-local-storage'
 import { Input } from './ui/input'
 
 interface FeedbackEditorProps {
@@ -78,18 +76,7 @@ export const FeedbackEditor: React.FC<FeedbackEditorProps> = ({ resume_id })  =>
                 className="flex flex-col w-full h-full"
             >
                 <CardHeader className="border-b border-gray-200">
-                    <TooltipProvider>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" className="text-gray-500 hover:text-gray-700">
-                                    <Info className="h-5 w-5" />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>Provide your feedback for the resume here.</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
+                    <h3 className="text-xl font-semibold">Feedback Here</h3>
                 </CardHeader>
                 <CardContent className="p-4">
                     <div className="border border-gray-200 rounded-md">
