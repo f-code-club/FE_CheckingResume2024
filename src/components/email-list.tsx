@@ -155,10 +155,6 @@ const EmailList: React.FC<EmailListProps> = ({
     const handleAssignJudge = async (emailId: number, judgeId: number) => {
         try {
             await onAssignJudge(emailId, judgeId);
-            setEmails(prevEmails => {
-                const updatedEmails = prevEmails.filter(email => email.id !== emailId);
-                return updatedEmails;
-            });
         } catch (error) {
             console.error("Error assigning judge:", error);
         }
