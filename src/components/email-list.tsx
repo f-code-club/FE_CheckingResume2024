@@ -4,7 +4,8 @@ import { EmailWithResumeViewer } from './resume-viewer'; // Adjust the import pa
 import { base64_to_pdf_url } from '@/lib/utils'; // Adjust the import path as needed
 import { ChevronDown, ChevronUp, User } from 'lucide-react';
 import config from '@/config';
-
+import {EmailData} from '@/pages/assign-page';
+import { set } from 'react-hook-form';
 
 interface Email {
     id: number;
@@ -121,7 +122,7 @@ const EmailList: React.FC<EmailListProps> = ({
         fetchJudges();
         
     }, []);
-    console.log(initialEmails);
+    console.log("init",initialEmails);
     
     useEffect(() => {
         if (emails.length === 0 && initialEmails.length > 0) {
@@ -150,11 +151,16 @@ const EmailList: React.FC<EmailListProps> = ({
             setIsPending(false);
         }
     };
-    console.log(emails);
+    console.log("emails",emails);
     
     const handleAssignJudge = async (emailId: number, judgeId: number) => {
         try {
             await onAssignJudge(emailId, judgeId);
+            setEmails((prev) => {
+                const email = prev.find((email) => email.id === emailId);
+                const candidate = email?.candidateEmail;
+                return prev.filter((email) => email.candidateEmail !== candidate);
+            })
         } catch (error) {
             console.error("Error assigning judge:", error);
         }
