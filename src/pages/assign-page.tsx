@@ -70,7 +70,7 @@ export const AssignPage: React.FC = () => {
 
     const handleAssignJudge = useCallback(async (emailId: number, judgeId: number) => {
         const email = emails.find((email) => email.id === emailId);
-
+        
         if (email) {
             const assignData: AssignData = {
                 resumeId: email.id, // Assuming this is the correct property for resumeId
@@ -101,6 +101,7 @@ export const AssignPage: React.FC = () => {
                         email: email.candidateEmail,
                     };
                     setAssignedCandidates((prev) => [...prev, newCandidate]);
+                    
                 }
             } catch (error) {
                 console.error('Error in API call:', error);
@@ -122,7 +123,7 @@ export const AssignPage: React.FC = () => {
 
                     <div className="flex justify-between items-center w-full h-5/6">
                         <div className="w-1/2 h-full overflow-y-auto">
-                            {filteredEmails.length > 0 ? (<EmailList
+                            {filteredEmails ? (<EmailList
                                 initialEmails={filteredEmails}
                                 onSelectEmail={setSelectedEmail}
                                 selectedEmailId={selectedEmail?.id || null}
