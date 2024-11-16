@@ -17,6 +17,7 @@ export interface ResumeData {
     id: number
     subject: string
     content: string
+    createdAt: Date
 }
 
 interface HistoryEntry {
