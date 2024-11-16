@@ -156,7 +156,6 @@ export function FeedbackPage() {
         verticalSwiping: false,
         adaptiveHeight: true,
     }
-    console.log(resumesData);
     
     const memoizedSlider = useMemo(() => (
         <Slider {...settings} ref={sliderRef}>
