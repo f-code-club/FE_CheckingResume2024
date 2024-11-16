@@ -167,7 +167,7 @@ export function FeedbackPage() {
                                 <span className="text-2xl font-bold text-primary">{resume.subject}</span>
                             </CardTitle>
                             <div className='flex justify-between'>
-                                <span>Date: {new Date(resume.createdAt).toLocaleString()}</span>
+                                <span>Date: {resume.createdAt.toLocaleString()}</span>
                                 <span className=''>{index + 1}</span>
                             </div>
                         </CardHeader>
